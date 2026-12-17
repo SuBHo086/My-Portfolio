@@ -187,84 +187,79 @@ motion.add('(prefers-reduced-motion: no-preference)',()=>{
   gsap.from('.talk',{scrollTrigger:{trigger:'footer',start:'top 90%'},y:35,opacity:0,duration:.7})
   return ()=>{gsap.ticker.remove(frame);lenis?.destroy();lenis=null}
 })
-// Kinetic typography, with alternating rows wiping away to reveal the hero.
+// Keep the lettering rasterized during the opening. Only transforms change.
 function playOpening(){
-  const canvas = $('.loader')
-  const ctx = canvas.getContext('2d')
-  const smooth = value=>{
-    const x = Math.max(0,Math.min(1,value))
-    return x*x*(3-2*x)
-  }
+  const panel=$('.loader')
+  let done=false
+  const initialWidth=innerWidth
+  function resized(){if(innerWidth!==initialWidth)finish()}
+  window.addEventListener('resize',resized)
   function finish(){
+    if(done)return
+    done=true
     root.classList.remove('opening')
-    canvas.width = canvas.height = 1
-    window.removeEventListener('keydown',finish)
-    window.removeEventListener('pointerdown',finish)
+    window.removeEventListener("resize",resized)
+    panel.replaceChildren()
+    for(const key of ['keydown','pointerdown','wheel'])window.removeEventListener(key,finish)
+    reduced.removeEventListener('change',finish)
   }
-  window.addEventListener('keydown',finish)
-  window.addEventListener('pointerdown',finish)
-  let start
-  function draw(now){
-    start ??= now
-    const t = (now-start)/2250
-    if(t>=1 || reduced.matches || !root.classList.contains('opening')) return finish()
-    const w = canvas.clientWidth, h = canvas.clientHeight
-    const ratio = Math.min(devicePixelRatio,2)
-    if(canvas.width!==Math.round(w*ratio) || canvas.height!==Math.round(h*ratio)){
-      canvas.width = Math.round(w*ratio)
-      canvas.height = Math.round(h*ratio)
-      ctx.setTransform(ratio,0,0,ratio,0,0)
-    }
-    const size = Math.min(w*.159,h*.215)
-    const pitch = size*.945
-    const rows = Math.ceil(h*.55/pitch)+1
-    const exit = smooth((t-.61)/.39)
-    ctx.fillStyle = '#ff531c'
-    ctx.fillRect(0,0,w,h)
-    canvas.style.background = 'transparent'
-    ctx.save()
-    ctx.translate(w/2,h*.46)
-    ctx.font = '660 '+size+'px Inter,Arial'
-    ctx.letterSpacing = -size*.055+'px'
-    ctx.textAlign = 'center'
-    ctx.textBaseline = 'middle'
-    ctx.strokeStyle = '#1c1816'
-    ctx.lineWidth = Math.max(1,size*.008)
-    for(let i=-rows;i<=rows;i++){
-      const depth = Math.min(Math.abs(i),5)
-      const arrive = smooth((t-.042*depth)/.36)
-      const x = (i%2?1:-1)*((1-arrive)*1.13*w+(t-.48)*depth*size*.46)
-      if(i){
-        ctx.strokeText('Sayan Dhar',x,i*pitch)
-      }else{
-        ctx.fillStyle = '#171715'
-        ctx.fillText('Sayan Dhar',x,0)
-        ctx.save()
-        ctx.translate(x+ctx.measureText('Sayan Dhar').width/2+size*.29,-size*.17)
-        ctx.rotate(t*5)
-        ctx.fillStyle = '#f8f7f2'
-        const r = size*.216
-        for(let arm=0;arm<4;arm++){
-          ctx.fillRect(-r,-r*.145,2*r,r*.29)
-          ctx.rotate(Math.PI/4)
-        }
-        ctx.restore()
+  for(const key of ['keydown','pointerdown','wheel'])window.addEventListener(key,finish,{passive:true})
+  reduced.addEventListener('change',finish)
+  function start(){
+    if(done||!root.classList.contains('opening')||reduced.matches)return finish()
+    const w=panel.clientWidth,h=panel.clientHeight
+    const size=Math.min(.159*w,.215*h)
+    const pitch=Math.ceil(size*.965)
+    const count=Math.ceil(h*.55/pitch)
+    panel.style.fontSize=size+'px'
+    const fragment=document.createDocumentFragment()
+    for(let i=-count;i<=count;i++){
+      const top=Math.round(.46*h+(i-.5)*pitch)
+      if(top>h || top+pitch<0)continue
+      const row=document.createElement('div')
+      row.className='stripe'
+      row.style.top=top+'px'
+      row.style.height=pitch+1+'px'
+      const word=document.createElement('span')
+      word.innerHTML='Sayan Dhar'
+      if(!i){
+        word.className='solid'
+        word.innerHTML+='<svg><use href="#star"/></svg>'
       }
+      row.append(word)
+      fragment.append(row)
+      const sign=i%2?1:-1
+      const d=Math.min(Math.abs(i),5)
+      const shift=sign*size*d*.46
+      const translate=x=>'translate3d('+x+'px,0,0)'
+      word.animate([
+        {transform:translate(sign*w*1.12),easing:'cubic-bezier(.5,0,.25,1)'},
+        {transform:translate(-.1*shift),offset:.54},
+        {transform:translate(.48*shift)}
+      ],{delay:d*85,duration:1520,fill:'both'})
+      row.animate([{transform:translate(0)},{transform:translate(-sign*(w+2))}],
+        {delay:1390+d*39,duration:625,easing:'cubic-bezier(.64,0,.34,1)',fill:'both'})
     }
-    ctx.restore()
-    if(exit){
-      for(let i=-rows;i<=rows;i++){
-        const f = smooth((exit-.048*Math.min(6,Math.abs(i)))*1.55)
-        ctx.clearRect(i%2?w*(1-f):0,h*.46+(i-.5)*pitch,w*f,pitch+1)
-      }
-    }
-    requestAnimationFrame(draw)
+    panel.replaceChildren(fragment)
+    panel.style.background='transparent'
+    panel.querySelector('svg').animate([{transform:'rotate(0turn)'},{transform:'rotate(.8turn)'}],{duration:2220,fill:'both'})
+    setTimeout(finish,2230)
   }
-  requestAnimationFrame(draw)
+  Promise.race([document.fonts.load('660 88px Inter'),new Promise(resolve=>setTimeout(resolve,150))]).then(start,finish)
 }
 if(root.classList.contains('opening')) playOpening()
 
-
+// Mount expensive off-screen effects shortly before they enter the viewport.
+function near(el,margin=280){
+  return new Promise(resolve=>{
+    const io=new IntersectionObserver(([entry])=>{
+      if(!entry.isIntersecting)return
+      io.disconnect()
+      resolve()
+    },{rootMargin:margin+'px'})
+    io.observe(el)
+  })
+}
 // The HTML strip remains usable if WebGL is unavailable.
 function loadScript(src){
   return new Promise((resolve,reject)=>{
@@ -276,9 +271,11 @@ function loadScript(src){
   })
 }
 // Both WebGL surfaces need origin-clean artwork when opened directly from disk.
-const artworkReady=location.protocol==='file:' ? loadScript('assets/local-covers.js') : Promise.resolve()
+const artworkReady=location.protocol==='file:' ? near(gallery).then(()=>loadScript('assets/local-covers.js')) : Promise.resolve()
 async function startGallery(){
   if(reduced.matches)return
+  await near(gallery)
+  if(root.classList.contains("opening")) await new Promise(resolve=>new MutationObserver((_,obs)=>{if(!root.classList.contains("opening")){obs.disconnect();resolve()}}).observe(root,{attributes:true,attributeFilter:["class"]}))
   await artworkReady
   await loadScript('vendor/three.min.js')
   await loadScript('gallery.js')

@@ -1,0 +1,71 @@
+.brief{padding:clamp(32px,4vw,70px) 0 6em;border-top:1px solid var(--rule)}
+.brief-title,.paper-head,.paper-buttons,.direct,.brief button,.mode-row,.subrow,.switcher{display:flex;align-items:center;gap:.65em}
+.brief-title,.mode-row,.paper-head,.subrow{justify-content:space-between}
+.brief-title{margin-bottom:clamp(28px,3vw,56px);flex-wrap:wrap}
+.brief h2{font-size:clamp(41px,5.7vw,108px);line-height:1;letter-spacing:-.056em;text-wrap:balance}
+.brief em{font-style:normal;color:var(--accent)}
+.direct{font-size:clamp(15px,1.18vw,22px);border-bottom:1px solid currentColor;padding:8px 0}
+.direct:hover{color:var(--accent)}
+.brief-columns{display:grid;grid-template-columns:1.1fr 1fr;gap:7%}
+.kicker{display:flex;align-items:center;gap:12px;margin:0 0 2em}
+.kicker:before{content:'';background:var(--accent);width:9px;height:9px}
+.brief fieldset{border:none;margin:1.5em 0 0;padding:0;min-width:0}
+.brief legend{padding:0;font-size:clamp(21px,1.85vw,38px);font-weight:540;letter-spacing:-.025em;margin-bottom:.6em}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chips button,.brief .dark-btn,.switcher button{border-radius:40px;font:inherit;font-size:clamp(14px,1.06vw,20px);padding:.75em 1.25em;transition:background .2s,color .2s,border .2s}
+.chips button{border:1px solid var(--rule)}
+.chips button:hover{border-color:var(--ink)}
+.chips button[aria-pressed=true],#wa,.switcher button[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.paper{border-radius:clamp(16px,1.6vw,36px);padding:clamp(24px,3vw,60px);background:#ff622d;color:#161614;display:flex;flex-direction:column;justify-content:space-between;gap:2.1em;min-width:0}
+.paper-head svg{width:2.75em;height:auto}
+.paper p{white-space:pre-line;font-size:clamp(23px,2.12vw,42px);letter-spacing:-.028em;line-height:1.22;overflow-wrap:anywhere}
+.paper ::selection{background:#161614;color:#fff}
+.paper button:focus-visible{outline-color:#141412}
+.paper-buttons{gap:1.5em;flex-wrap:wrap}
+#use{background:#171715;color:white;padding:.95em 1.5em}
+#use:hover{background:white;color:#171715}
+#copy{font-size:clamp(14px,1.06vw,20px);padding:.8em 0}
+#copy:hover{text-decoration:underline}
+.brief input,.brief select,.brief textarea{font:420 max(16px,1em)/1.4 Inter,Arial,sans-serif;letter-spacing:-.008em;color:var(--ink);padding:.78em 0;background:transparent;border-radius:0;border:none;border-bottom:1px solid var(--rule);display:block;width:100%;outline:none;min-width:0}
+.brief select option{background:var(--paper);color:var(--ink)}
+.brief input:focus,.brief select:focus,.brief textarea:focus{border-color:var(--accent)}
+.brief input::placeholder,.brief textarea::placeholder{color:var(--soft)}
+#goal-input{margin-top:.4em}
+.compose{padding-top:clamp(38px,5vw,94px);border-top:1px solid var(--rule);margin-top:clamp(48px,6vw,100px);scroll-margin-top:12px}
+.compose h3{font-size:clamp(50px,6.8vw,126px);letter-spacing:-.055em;font-weight:540;line-height:1.04}
+.compose p{margin-top:1.1em;max-width:35ch;color:var(--soft);font-size:clamp(17px,1.4vw,27px);line-height:1.5}
+.fields{display:grid;grid-template-columns:1fr 1fr;gap:1.4em}
+.fields label{min-width:0}.fields small{font-size:.8em;color:var(--soft);margin-left:.3em;font-weight:420}
+.mode-row{margin-top:2em;flex-wrap:wrap}
+.switcher{gap:2px;border:1px solid var(--rule);border-radius:50px;padding:3px}
+.switcher button{font-size:clamp(13px,1vw,17px);padding:.56em 1em}
+.brief textarea{border:1px solid var(--rule);padding:1em;border-radius:14px;margin-top:1em;resize:vertical;min-height:8.5em}
+.subrow,#preview{font-size:clamp(12px,1vw,17px);color:var(--soft);margin-top:.8em}
+.subrow [hidden]{display:none}
+#restore{color:var(--ink);text-decoration:underline}
+#count{white-space:nowrap}
+#preview{overflow-wrap:anywhere;white-space:pre-line}
+#wa{margin-top:1.45em;padding:1.1em 1.6em;gap:.9em}
+#wa:hover{background:var(--accent);color:#161614}
+#wa svg:last-child{width:1em}
+.brief :is(input,textarea){cursor:text}
+@media(max-width:1000px){
+.brief-columns{gap:4%;grid-template-columns:1fr 1fr}
+.fields{gap:12px}
+.chips button{padding:.68em .95em}
+}
+@media(max-width:780px){
+.brief-columns{grid-template-columns:minmax(0,1fr);gap:30px}
+.brief-title{align-items:flex-start;flex-direction:column}
+.brief h2{max-width:15ch;font-size:clamp(42px,9vw,68px)}
+.brief .kicker{margin-bottom:1.35em}
+.paper{gap:1.65em}
+.brief fieldset{margin-top:1.15em}
+.compose p{max-width:none;margin-top:.65em}
+#wa{justify-content:center;width:100%}
+}
+@media(max-width:470px){.fields{grid-template-columns:1fr;gap:1.2em}.mode-row{margin-top:1.4em}.paper-buttons{gap:1em}.paper{padding:22px}.switcher button{padding:.65em .85em}}
+@media(max-width:355px){.paper-buttons{gap:10px}#use{padding:.9em 1em}.paper{padding:16px}.subrow{flex-wrap:wrap}}
+
+
+.brief textarea{field-sizing:content;max-height:22em}.brief .fields,.brief form{min-width:0}

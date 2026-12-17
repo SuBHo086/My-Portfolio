@@ -67,7 +67,7 @@ nav{gap:2.5vw;left:45%}
 }
 @media(max-width:700px){
 nav{position:static;transform:none;gap:3vw}
-nav a[href="#play"]{display:none}
+nav a[href="#brief"]{display:none}
 .actions{gap:1.2em;margin-top:1.4em}
 .actions .pill,.resume{font-size:14px}
 .case-intro .case-cover{aspect-ratio:1.5;margin:1.4em 0}

@@ -169,6 +169,7 @@
   }
 
   async function mount(){
+    await near(section,400)
     const art = await printStrip()
     const gl = canvas.getContext('webgl2',{alpha:true,antialias:true})
     let draw = gl ? surface(gl,art) : canvasSurface(art)

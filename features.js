@@ -18,7 +18,7 @@
 
   const dialog=$('#commands'), input=$('.finder input'), list=$('#results')
   const commands=[
-    ...[['Home','top'],['Selected work','work'],['About me','about'],['Skills & tools','skills'],['Playground','play'],['Contact','contact']].map(([name,id])=>
+    ...[['Home','top'],['Selected work','work'],['About me','about'],['Skills & tools','skills'],['Build a brief','brief'],['Contact','contact']].map(([name,id])=>
       [name,'Go to',()=>{
         const target=$('#'+id)
         if(lenis)lenis.scrollTo(target)
@@ -28,7 +28,7 @@
       }]),
     ['Download résumé (PDF)','Action',()=>$('.resume').click()],
     ['Switch light / dark mode','Action',()=>theme.click()],
-    ['Email Sayan','Action',()=>$('.talk').click()],
+    ['WhatsApp Sayan','Action',()=>$('.talk').click()],
     ...projects.map((p,i)=>[p.name,'Project',()=>{select(i);openProject()}])
   ]
   let matches=[],index=0
