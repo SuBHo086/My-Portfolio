@@ -38,7 +38,7 @@ function flatCover(p){
 }
 const gallery = $('.gallery')
 const strip = $('.strip')
-const modal = $('dialog')
+const modal = $('#project')
 const count = projects.length
 const wrap = n => ((n % count)+count)%count
 let active = 0, position = {value:0}, renderScene, lenis
@@ -77,19 +77,44 @@ function openProject(){
   const p=projects[active]
   const external=(label,url)=>'<a class="pill" target="_blank" rel="noopener noreferrer" href="'+url+'">'+label+' ↗</a>'
   const picture=(id,alt)=>'<div class="screen"><div class="screen-label mono"><img alt="" src="assets/'+covers[p.id][0]+'">'+alt+'</div><picture><source media="(max-width:600px)" srcset="assets/'+id+'-mobile.webp"><img alt="'+alt+'" src="assets/'+id+'-desktop.webp"></picture></div>'
-  $('article').innerHTML='<h2 id="project-title">'+p.name+'</h2><p>'+p.story+'</p><div class="mono">'+p.stack+'</div>'+
+  const cover=flatCover(p)
+  cover.classList.add('case-cover')
+  $('article').innerHTML='<div class="case-intro"><div class="mono">Selected work / '+pad(active+1)+'</div><h2 id="project-title">'+p.name+'</h2><p class="lead">'+p.summary+'</p></div><div class="case-body"><h3>Approach</h3><p>'+p.story+'</p><h3>Technology</h3><div class="mono">'+p.stack+'</div>'+
     (p.url?external('Visit website',p.url):'')+(p.repo?external('GitHub','https://github.com/SuBHo086/'+p.repo):'')+
     (p.app?(p.id==='freeground'?picture('freegroundUI','Free Ground tool selection'):'<div class="screen"><div class="screen-label mono"><img alt="" src="assets/showbo-icon.webp">ShowBo for Windows</div><img src="assets/'+p.app+'.webp" alt="ShowBo appearance settings on Windows"></div>'):'')+
-    picture(p.id,p.name+' homepage')
+    picture(p.id,p.name+' homepage')+'</div><button class="next-case">Next project · '+projects[wrap(active+1)].name+' ↗</button>'
+  $('.case-intro').append(cover)
+  $('.next-case').onclick=()=>{select(wrap(active+1));openProject()}
+  const box=gallery.getBoundingClientRect()
+  const fromGallery=!modal.open && box.bottom>0 && box.top<innerHeight
+  gsap.killTweensOf(modal)
+  modal.style.clipPath=''
   modal.showModal()
   modal.scrollTop=0
   lenis?.stop()
-  if(!reduced.matches) gsap.fromTo(modal,{y:22,opacity:0},{y:0,opacity:1,duration:.35})
+  $('.close').focus({preventScroll:true})
+  if(!reduced.matches){
+    if(fromGallery){
+      const width=box.width*(box.width<=700 ? .78 : .49)
+      const height=width/1.6
+      const left=box.left+(box.width-width)/2
+      const top=box.top+(box.height-height)/2
+      const destination=cover.getBoundingClientRect()
+      const clip='inset('+top+'px '+(innerWidth-left-width)+'px '+(innerHeight-top-height)+'px '+left+'px round 12px)'
+      const ease='power3.inOut'
+      gsap.fromTo(modal,{clipPath:clip},{clipPath:'inset(0px 0px 0px 0px round 0px)',duration:.62,ease,clearProps:'clipPath'})
+      gsap.from(cover,{transformOrigin:'top left',x:left-destination.left,y:top-destination.top,
+        scaleX:width/destination.width,scaleY:height/destination.height,duration:.62,ease,clearProps:'transform'})
+    }else{
+      gsap.from(cover,{opacity:0,scale:.96,duration:.5,ease:'power3.out'})
+    }
+    gsap.from('.case-intro> :not(.case-cover),.case-body',{y:25,opacity:0,delay:fromGallery ? .33 : 0,stagger:.06,duration:.4})
+  }
 }
 $('.view').onclick=$('.detail').onclick=openProject
 $('.close').onclick=()=>modal.close()
 modal.onclick=e=>{if(e.target===modal)modal.close()}
-modal.onclose=()=>lenis?.start()
+modal.onclose=()=>{if(!$('#commands').open)lenis?.start()}
 gallery.onkeydown=e=>{
   if(e.key==='ArrowLeft'||e.key==='ArrowRight'){
     e.preventDefault()

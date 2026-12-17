@@ -27,6 +27,9 @@ if (!location.hash && !matchMedia('(prefers-reduced-motion:reduce)').matches) {
 <script defer src="main.js"></script><script defer src="visuals.js"></script>
 <script defer src="ribbon.js"></script>
 <script defer src="interactions.js"></script>
+<link rel="stylesheet" href="features.css">
+<script defer src="features.js"></script>
+<script defer src="playground.js"></script>
 </head>
 <body id="top">
 <svg aria-hidden="true" class="symbols" xmlns="http://www.w3.org/2000/svg">
@@ -37,18 +40,19 @@ if (!location.hash && !matchMedia('(prefers-reduced-motion:reduce)').matches) {
 <a class="skip" href="#work">Skip to projects</a>
 <header class="wrap">
 <a class="brand" aria-label="Sayan Dhar home" href="#top"><svg viewBox="0 0 76 42" aria-hidden="true"><path fill="currentColor" fill-rule="evenodd" d="M37 2H17C-1 2-4 24 12 24h10c5 0 4 6-1 6H2L0 40h20c18 0 20-23 5-23H14c-4 0-3-5 2-5h19zm3 0h14c31 0 25 38-2 38H32zm9 10-4 18h6c13 0 16-18 3-18z"/></svg></a>
-<nav aria-label="Main"><a href="#work">Work</a><a href="#about">About</a><a href="#contact">Contact</a></nav>
+<nav aria-label="Main"><a href="#work">Work</a><a href="#about">About</a><a href="#play">Playground</a><a href="#contact">Contact</a></nav>
+<div class="tools"><button class="search" aria-label="Open command palette" aria-keyshortcuts="Control+k Meta+k"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></svg><kbd>Ctrl K</kbd></button>
 <button class="theme" aria-label="Dark mode" role="switch" aria-checked="false">
 <svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2"/></svg>
 <svg viewBox="0 0 24 24"><path d="M21 14a9.2 9.2 0 0 1-11-11 9.3 9.3 0 1 0 11 11Z"/></svg>
-</button>
+</button></div>
 </header>
 <main>
 <section class="intro wrap" aria-label="Introduction">
 <div class="identity">
 <h1>Sayan<br>Dhar<svg class="spark" aria-hidden="true"><use href="#star"/></svg></h1>
 <p>Web developer &amp; UI/UX designer building<br class="wide"> websites and offline tools for everyday use.</p>
-<a class="pill" href="#work">View projects <svg class="down"><use href="#arrow"/></svg></a>
+<div class="actions"><a class="pill" href="#work">View projects <svg class="down"><use href="#arrow"/></svg></a><a class="resume" download href="Sayan-Dhar-Resume.pdf">Résumé <svg class="down"><use href="#arrow"/></svg></a></div>
 </div>
 <figure class="clock" aria-label="Current time in Kolkata, India">
 <canvas class="dial" aria-hidden="true"></canvas>
@@ -76,8 +80,9 @@ if (!location.hash && !matchMedia('(prefers-reduced-motion:reduce)').matches) {
 <h2 id="about-heading">I’m Sayan, a developer and designer based in Kolkata, India.</h2>
 <p>I build client websites at Buzzy Bizz while studying computer applications at Techno India Institute of Technology. I like working on both sides of a website, from the pages people visit to the tools a team uses to keep them up to date.</p>
 <p>My own projects start with things I want to do offline. I built ShowBo to watch local videos without ads, and Free Ground to edit PDFs and images without uploading private files.</p>
-<section class="bio-block">
+<section class="bio-block" id="skills">
 <h3>Skills &amp; tools</h3>
+<div class="sandbox"><div class="tokens" aria-hidden="true"></div><div class="stack-tools"><span class="mono">Drag &amp; throw</span><button>Shuffle ↻</button></div></div>
 <dl>
 <dt>Design</dt><dd>UI/UX design, prototyping, data flow diagrams</dd>
 <dt>Frontend</dt><dd>HTML, CSS, JavaScript, TypeScript, React, GSAP, Three.js</dd>
@@ -100,6 +105,19 @@ if (!location.hash && !matchMedia('(prefers-reduced-motion:reduce)').matches) {
 </section>
 </div>
 </section>
+<section id="play" class="wrap lab" aria-labelledby="lab-title">
+<div class="section-head"><h2 id="lab-title">Playground<sup>(03)</sup></h2>
+<div class="modes" role="group" aria-label="Experiments">
+<button aria-pressed="true">Terrain</button><button aria-pressed="false">Echo</button><button aria-pressed="false">Orbit</button>
+</div></div>
+<div class="stage"><canvas aria-label="Interactive generative artwork. Use the controls below to change the pattern."></canvas>
+<span class="mono experiment"></span>
+<button class="save" aria-label="Save artwork as PNG">Save PNG <svg class="down"><use href="#arrow"/></svg></button></div>
+<div class="lab-controls">
+<p id="hint"></p>
+<label><span class="parameter"></span><input type="range" min="1" max="12" value="6"></label>
+<button class="pause">Pause</button><button class="reset">Reset</button>
+</div></section>
 </main>
 <footer id="contact"><canvas class="waves" aria-hidden="true"></canvas><div class="wrap">
 <div class="mono footer-intro">Have a project in mind?</div>
@@ -108,7 +126,12 @@ if (!location.hash && !matchMedia('(prefers-reduced-motion:reduce)').matches) {
 <a href="tel:+918981307455">+91 89813 07455</a><a href="https://github.com/SuBHo086">GitHub ↗</a><a href="https://www.instagram.com/subho.dev_86/">Instagram ↗</a></div>
 <div class="bottom mono"><span>© <span id="year">2026</span> Sayan Dhar</span><a href="#top">Back to top ↑</a></div>
 </div></footer>
-<dialog aria-labelledby="project-title" data-lenis-prevent><button class="circle close" aria-label="Close project">×</button><article></article></dialog>
+<dialog id="project" aria-labelledby="project-title" data-lenis-prevent><button class="circle close" aria-label="Close project">×</button><article></article></dialog>
+<dialog id="commands" aria-label="Command palette" data-lenis-prevent>
+<div class="finder"><input autofocus placeholder="Search pages, projects and actions" aria-label="Search commands" role="combobox" aria-expanded="true" aria-controls="results" aria-autocomplete="list"><button aria-label="Close commands">Esc</button></div>
+<div id="results" role="listbox" aria-label="Commands"></div>
+<div class="keys mono">↑ ↓ Navigate &nbsp; Enter Select</div>
+</dialog>
 </body>
 </html>
 
