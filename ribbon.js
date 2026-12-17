@@ -140,18 +140,43 @@
     }
   }
 
+  // Keep the strip moving on devices without WebGL 2.
+  function canvasSurface(art){
+    const ctx = canvas.getContext('2d')
+    const panel = art.height/panels.length
+    return (aspect,breadth,turn,drift,feed,repeats)=>{
+      const {width:w,height:h} = canvas
+      const step = Math.max(1,Math.round(h/canvas.clientHeight))
+      const rate = aspect<.35 ? 9 : 6.1
+      ctx.clearRect(0,0,w,h)
+      ctx.fillStyle = '#15120e'
+      for(let y=0;y<h;y+=step){
+        const t = y/h
+        const wave = rate*t+drift-.62
+        const face = Math.abs(Math.cos((t-.5)*rate*.7+turn+.32*Math.sin(wave+.5)))
+        const width = Math.max(1,h*breadth*face)
+        const x = w*(.5+.16*Math.sin(wave))-width/2
+        const index = t*repeats+feed
+        const row = (index%panels.length+panels.length)%panels.length
+        const scale = Math.max(1,1/(.75*breadth*repeats))
+        const v = Math.max(.01,Math.min(.99,(row%1-.5)*scale+.5))
+        ctx.drawImage(art,0,(Math.floor(row)+v)*panel,art.width,1,x,y,width,step)
+        ctx.globalAlpha = .55*(1-face)
+        ctx.fillRect(x,y,width,step)
+        ctx.globalAlpha = 1
+      }
+    }
+  }
+
   async function mount(){
     const art = await printStrip()
     const gl = canvas.getContext('webgl2',{alpha:true,antialias:true})
-    if(!gl){
-      canvas.style.background = 'center / 65% auto repeat-y url('+art.toDataURL()+')'
-      return
-    }
-    let draw = surface(gl,art)
+    let draw = gl ? surface(gl,art) : canvasSurface(art)
+    const mobile = matchMedia('(pointer:coarse), (max-width:700px)')
     let visible = false, frame = 0, last = 0, time = 0
     let distance = 0, target = 0
     function measure(){
-      const scale = Math.min(devicePixelRatio,2)
+      const scale = Math.min(devicePixelRatio,mobile.matches ? 1.5 : 2)
       canvas.width = Math.round(canvas.clientWidth*scale)
       canvas.height = Math.round(canvas.clientHeight*scale)
       scroll()
@@ -166,19 +191,23 @@
     }
     function render(now){
       frame = 0
-      if(!visible || document.hidden || gl.isContextLost()) return
+      if(!visible || document.hidden || gl?.isContextLost()) return
       const dt = Math.min(.05,(now-last)/1000)
       last = now
       const still = reduced.matches
       if(!still) time += dt
-      distance += (target-distance)*(1-Math.exp(-dt*9))
+      // Sample native momentum scrolling on the frame that draws it.
+      const direct = mobile.matches
+      if(direct) scroll()
+      distance += (target-distance)*(direct ? 1 : 1-Math.exp(-dt*9))
       const move = still ? 0 : distance
       const aspect = canvas.width/canvas.height
       const breadth = Math.min(aspect*.61,.35)
       const repeats = Math.min(9,1/(.75*breadth))
-      const twist = 1.48 + move*2.75 + Math.sin(time*.35)*.43
+      const twist = 1.48 + move*(direct ? 5 : 2.75) + Math.sin(time*.35)*.43
       const drift = move*1.8 + Math.sin(time*.26)*.65
-      draw(aspect,breadth,twist,drift,move*2.6+time*.14-.3,repeats)
+      const travel = move*(direct ? repeats*.9 : 2.6)
+      draw(aspect,breadth,twist,drift,travel+time*.14-.3,repeats)
       if(!still) request()
     }
     new ResizeObserver(measure).observe(canvas)
