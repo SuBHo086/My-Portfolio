@@ -33,7 +33,7 @@ function shapeWord(word){
   lettering.width=Math.ceil(width);
   lettering.height=Math.ceil(height);
   letterContext.clearRect(0,0,width,height);
-  const lines=word.split('\n');
+  const lines=width>700?[word.replace(/\n/g,' ')]:word.split('\n');
   let fontSize=Math.min(width>700?108:66,width*.26,height/(lines.length*1.23));
   letterContext.font='750 '+fontSize+'px Inter,Arial,sans-serif';
   while(lines.some(line=>letterContext.measureText(line).width>width*.94)){
