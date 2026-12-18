@@ -72,7 +72,8 @@ function draw(time){
   const delta=Math.min(.04,Math.max(0,(time-last)/1000));
   last=time;
   context.clearRect(0,0,width,height);
-  const columns=165,rows=width>700?36:32;
+  const desktop=width>700;
+  const columns=165,rows=desktop?42:32;
   const currentCycle=Math.floor(time/9600);
   if(currentCycle!==cycle){
     cycle=currentCycle;
@@ -104,15 +105,14 @@ function draw(time){
   const colors=Array.from({length:24},(_,i)=>'hsl('+((time*.055+i*15)%360)+' 95% '+(dark?72:46)+'%)');
   const paths=colors.map(()=>new Path2D());
   const phase=motion.matches?0:time*.00018;
-  const desktop=width>700;
   const damping=Math.exp(-5*delta);
   const radius=desktop?190:95;
   for(let j=0;j<columns;j++){
     const angle=j/columns*Math.PI*2+phase;
     const s=Math.sin(angle),c=Math.cos(angle);
-    const centerX=width*.5+width*(desktop?.38*s:.39*(2*s*c));
-    const centerY=height*.5+height*(desktop?.28*(2*s*c):.38*s);
-    const spread=23+9*Math.sin(angle*4+phase);
+    const centerX=width*.5+width*(desktop?.36*s:.39*(2*s*c));
+    const centerY=height*.5+height*(desktop?.42*(2*s*c):.38*s);
+    const spread=desktop?34+14*Math.sin(angle*4+phase):23+9*Math.sin(angle*4+phase);
     for(let i=0;i<rows;i++){
       const route=routes[j*rows+i];
       let x=centerX+spread*route.cloudX;
