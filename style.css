@@ -226,13 +226,15 @@ footer .talk{margin:clamp(12px,2vw,34px) auto 0}
 .particle-stage .waves{position:absolute;inset:0;width:100%;height:100%;z-index:0;mask-image:linear-gradient(transparent,#000 10%,#000 90%,transparent)}
 footer .bottom{margin-top:1.2em}
 @media(max-width:700px){
- footer>.wrap{min-height:95svh;padding-top:2.6em}
- footer .talk{font-size:clamp(58px,16vw,88px);align-self:flex-start;margin:1em 0 0}
- .particle-stage{min-height:260px}
+ footer>.wrap{min-height:120svh;padding-top:2.6em}
+ footer .footer-intro{order:1}
+ footer .particle-stage{order:2;flex:1 0 45svh;min-height:45svh}
+ footer .talk{order:3;font-size:clamp(58px,16vw,88px);align-self:flex-start;margin:0 0 1em}
  footer .contact-links{display:grid;grid-template-columns:1fr 1fr;text-align:left;gap:.85em 1em}
+ footer .contact-links{order:4}
  footer .contact-links a:first-child,footer .contact-links a:nth-child(2){grid-column:1/-1;width:100%;margin:0}
  footer .contact-links a:nth-child(3),footer .contact-links a:nth-child(4){font-size:clamp(14px,3.8vw,17px)}
- footer .bottom{margin-top:1.5em}
+ footer .bottom{order:5;margin-top:auto}
 }
 
 .halo,.rail{display:none}
