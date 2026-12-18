@@ -69,3 +69,16 @@
 
 
 .brief textarea{field-sizing:content;max-height:22em}.brief .fields,.brief form{min-width:0}
+@media(max-width:700px){
+ .brief{padding-top:2.4em}
+ .brief-title{gap:10px;margin-bottom:1.6em}
+ .brief h2{font-size:clamp(42px,10vw,62px);line-height:.98}
+ .brief .direct{font-size:14px;padding:4px 0 8px}
+ .brief fieldset{border-top:1px solid var(--rule);margin:0;padding:18px 0}
+ .brief legend{font-size:clamp(19px,4.8vw,24px);margin-bottom:12px}
+ .brief .chips{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+ .brief .chips button{min-height:46px;justify-content:center;text-align:center;padding:9px 7px;border-radius:12px;font-size:clamp(13px,3.6vw,16px)}
+ .brief #scope-choices{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .brief #scope-choices button{font-size:clamp(12px,3vw,15px)}
+ #goal-input{margin-top:12px}
+}
