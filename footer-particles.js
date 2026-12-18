@@ -72,6 +72,7 @@ function draw(time){
   const delta=Math.min(.04,Math.max(0,(time-last)/1000));
   last=time;
   context.clearRect(0,0,width,height);
+  const columns=165,rows=width>700?36:32;
   const currentCycle=Math.floor(time/9600);
   if(currentCycle!==cycle){
     cycle=currentCycle;
@@ -85,8 +86,8 @@ function draw(time){
     }
     wordIndex=deck.pop();
     shapeWord(words[wordIndex]);
-    routes=Array.from({length:165*26},(_,index)=>({
-      target:index%letterPoints.length,
+    routes=Array.from({length:columns*rows},(_,index)=>({
+      target:index/(columns*rows),
       arrive:Math.random()*700,
       depart:Math.random()*750,
       entryX:(Math.random()-.5)*230,
@@ -103,7 +104,6 @@ function draw(time){
   const colors=Array.from({length:24},(_,i)=>'hsl('+((time*.055+i*15)%360)+' 95% '+(dark?72:46)+'%)');
   const paths=colors.map(()=>new Path2D());
   const phase=motion.matches?0:time*.00018;
-  const columns=165,rows=26;
   const desktop=width>700;
   const damping=Math.exp(-5*delta);
   const radius=desktop?190:95;
@@ -120,8 +120,10 @@ function draw(time){
       const arriving=motion.matches?0:ease((moment-3700-route.arrive)/1150);
       const departing=motion.matches?0:ease((moment-6550-route.depart)/1150);
       const gathered=arriving*(1-departing);
+      let targetY=y;
       if(gathered&&letterPoints.length){
-        const target=letterPoints[route.target%letterPoints.length];
+        const target=letterPoints[Math.floor(route.target*letterPoints.length)];
+        targetY=target[1];
         x+=(target[0]-x)*gathered;
         y+=(target[1]-y)*gathered;
         const entryArc=Math.sin(Math.PI*arriving)*(1-departing);
@@ -147,8 +149,10 @@ function draw(time){
         y+=route.dy;
       }
       if(x<0||x>width||y<0||y>height)continue;
-      const color=(Math.floor(i/3)+Math.floor(j/9))%colors.length;
-      const dot=(1.2+.45*gathered)*(desktop?1.7:dark?1.4:1);
+      const loopColor=(Math.floor(i/3)+Math.floor(j/9))%colors.length;
+      const textColor=targetY/height*colors.length;
+      const color=Math.floor(loopColor*(1-gathered)+textColor*gathered)%colors.length;
+      const dot=(1.2+1.05*gathered)*(desktop?1.7:dark?1.4:1);
       paths[color].rect(x,y,dot,dot);
     }
   }
