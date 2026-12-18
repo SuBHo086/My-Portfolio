@@ -48,7 +48,7 @@
   resize()
 
   function hover(el){
-    if(!el || el.closest('dialog,.rail,.bio p,dd,dt') || rail.classList.contains('held')){
+    if(!el || el.closest('dialog,.rail,.bio p,dd,dt,.particle-stage') || rail.classList.contains('held')){
       halo.removeAttribute('data-mode')
       return
     }

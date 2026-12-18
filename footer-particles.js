@@ -105,8 +105,8 @@ function draw(time){
   const phase=motion.matches?0:time*.00018;
   const columns=165,rows=26;
   const desktop=width>700;
-  const damping=Math.exp(-8*delta);
-  const radius=desktop?145:75;
+  const damping=Math.exp(-5*delta);
+  const radius=desktop?190:95;
   for(let j=0;j<columns;j++){
     const angle=j/columns*Math.PI*2+phase;
     const s=Math.sin(angle),c=Math.cos(angle);
@@ -133,20 +133,20 @@ function draw(time){
         const fromX=x+route.dx-pointer.x;
         const fromY=y+route.dy-pointer.y;
         const distance=pointer.active?Math.hypot(fromX,fromY):Infinity;
-        if(distance<radius){
-          const force=(1-distance/radius)**2*3400*delta/(distance+1);
-          route.vx+=fromX*force;
-          route.vy+=fromY*force;
+        const reach=radius*(.85+.18*route.cloudX);
+        if(distance<reach){
+          const impulse=(1-distance/reach)**2*52000*delta/(distance+1);
+          route.vx+=(fromX-route.cloudY*fromY*.2)*impulse;
+          route.vy+=(fromY+route.cloudX*fromX*.2)*impulse;
         }
-        route.vx=(route.vx-route.dx*52*delta)*damping;
-        route.vy=(route.vy-route.dy*52*delta)*damping;
+        route.vx=(route.vx-route.dx*32*delta)*damping;
+        route.vy=(route.vy-route.dy*32*delta)*damping;
         route.dx+=route.vx*delta;
         route.dy+=route.vy*delta;
         x+=route.dx;
         y+=route.dy;
       }
       if(x<0||x>width||y<0||y>height)continue;
-      if(pointer.active&&!motion.matches&&Math.hypot(x-pointer.x,y-pointer.y)<(desktop?90:50))continue;
       const color=(Math.floor(i/3)+Math.floor(j/9))%colors.length;
       const dot=(1.2+.45*gathered)*(desktop?1.7:dark?1.4:1);
       paths[color].rect(x,y,dot,dot);
