@@ -1,5 +1,5 @@
 // Print both sides of a continuous strip with the site's own artwork.
-;(() => {
+(() => {
   const section = $('#about')
   const canvas = $('.ribbon canvas')
   const panels = [

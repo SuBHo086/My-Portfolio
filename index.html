@@ -34,15 +34,27 @@ if (!location.hash && !matchMedia('(prefers-reduced-motion:reduce)').matches) {
 <script defer src="brief.js"></script>
 <link rel="stylesheet" href="signal.css">
 <script defer src="signal.js"></script>
+<link rel="stylesheet" href="hero-rework.css">
+<script defer src="hero-rework.js"></script>
 </head>
-<body id="top">
+<body>
 <svg aria-hidden="true" class="symbols" xmlns="http://www.w3.org/2000/svg">
 <symbol id="arrow" viewBox="0 0 24 24"><path d="M3 12h18m-8-8 8 8-8 8" fill="none" stroke="currentColor" stroke-width="1.7"/></symbol>
 <symbol id="star" viewBox="0 0 100 100"><path stroke="currentColor" stroke-width="15" d="M50 0v100M0 50h100M15 15l70 70M15 85l70-70"/></symbol>
 </svg>
 <div class="loader" aria-hidden="true"></div>
 <a class="skip" href="#work">Skip to projects</a>
-<header class="wrap">
+<div class="hero-scroll" id="top">
+<section class="hero" aria-label="Introduction">
+<div class="hero-visual">
+<div class="hero-background" aria-hidden="true"><span></span></div>
+<div class="hero-portrait" aria-hidden="true"></div>
+<div class="hero-hair" aria-hidden="true"></div>
+<video class="hero-entrance" muted playsinline preload="auto" poster="assets/hero-entrance-poster.webp" aria-hidden="true" tabindex="-1">
+  <source src="assets/hero-entrance.mp4" type="video/mp4">
+</video>
+<div class="hero-portrait hero-spotlight" aria-hidden="true"></div>
+<header class="wrap hero-header">
 <a class="brand" aria-label="Sayan Dhar home" href="#top">
   <svg viewBox="0 0 76 42" aria-hidden="true">
     <defs>
@@ -73,18 +85,50 @@ if (!location.hash && !matchMedia('(prefers-reduced-motion:reduce)').matches) {
 <svg viewBox="0 0 24 24"><path d="M21 14a9.2 9.2 0 0 1-11-11 9.3 9.3 0 1 0 11 11Z"/></svg>
 </button></div>
 </header>
-<main>
-<section class="intro wrap" aria-label="Introduction">
-<div class="identity">
-<h1>Sayan<br>Dhar<svg class="spark" aria-hidden="true"><use href="#star"/></svg></h1>
-<p>Web developer &amp; UI/UX designer building<br class="wide"> websites and offline tools for everyday use.</p>
-<div class="actions"><a class="pill" href="#work">View projects <svg class="down"><use href="#arrow"/></svg></a><a class="resume" download href="Sayan-Dhar-Resume.pdf">Résumé <svg class="down"><use href="#arrow"/></svg></a></div>
+<h1 class="hero-visually-hidden">Sayan Dhar</h1>
+<div class="hero-word" aria-label="Sayan Dhar">
+<canvas id="hero-name-canvas" aria-hidden="true"></canvas>
+<svg class="hero-vector" aria-hidden="true" preserveAspectRatio="none">
+<defs><linearGradient id="hero-word-ink" gradientUnits="userSpaceOnUse" y1="0" y2="0"></linearGradient></defs>
+<path class="hero-aperture" fill="#110f0e"></path>
+<text class="hero-vector-name" text-anchor="middle" fill="url(#hero-word-ink)">SAYAN DHAR</text>
+</svg>
+</div>
+<div class="hero-footer">
+<p>Web developer &amp; UI/UX designer<br>Kolkata, India</p>
+<div class="hero-actions">
+<button id="hero-motion" type="button" aria-pressed="false">Pause motion</button>
+<a href="#work">View projects ↓</a>
+<a download href="Sayan-Dhar-Resume.pdf">Résumé ↓</a>
+</div>
+</div>
+</div>
+<div class="clock-portal">
+<div class="clock-meta" aria-label="Current date and local timezone">
+<span class="mono" id="kolkata-date"></span>
+<span class="mono">Kolkata &middot; IST</span>
 </div>
 <figure class="clock" aria-label="Current time in Kolkata, India">
 <canvas class="dial" aria-hidden="true"></canvas>
 <figcaption><time>--:--</time><span class="mono">Kolkata, IN</span></figcaption>
 </figure>
+<div class="world-time-board" aria-label="Time in other cities">
+<div class="world-time-city">
+<span class="mono">Tokyo</span>
+<time id="tokyo-time">--:--</time>
+<span class="mono">JST &middot; UTC+09:00</span>
+</div>
+<div class="world-time-city">
+<span class="mono">London</span>
+<time id="london-time">--:--</time>
+<span class="mono">GMT / BST</span>
+</div>
+<p class="clock-scroll-cue mono">Scroll to explore <span aria-hidden="true">↓</span></p>
+</div>
+</div>
 </section>
+</div>
+<main>
 <section id="work" aria-labelledby="work-heading">
 <div class="wrap section-head">
 <h2 id="work-heading">Selected work<sup>(05)</sup></h2>
