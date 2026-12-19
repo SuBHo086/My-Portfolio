@@ -139,6 +139,11 @@ if(entranceVideo){
     hero.setAttribute('data-entrance-complete','')
   }
   const syncEntranceVideo=()=>{
+    // Let the orange intro finish before starting the hero's entrance clip.
+    if(root.classList.contains('opening')){
+      entranceVideo.pause()
+      return
+    }
     const reduceMotion=entranceReduced.matches&&hero.dataset.motion!=='on'
     if(reduceMotion){useStaticHero();return}
     if(entranceVideo.error){useStaticHero();return}
@@ -161,7 +166,15 @@ if(entranceVideo){
   entranceReduced.addEventListener('change',syncEntranceVideo)
   document.addEventListener('visibilitychange',syncEntranceVideo)
   motion.addEventListener('click',syncEntranceVideo)
-  syncEntranceVideo()
+  if(root.classList.contains('opening')){
+    entranceVideo.pause()
+    const openingObserver=new MutationObserver((_,observer)=>{
+      if(root.classList.contains('opening'))return
+      observer.disconnect()
+      syncEntranceVideo()
+    })
+    openingObserver.observe(root,{attributes:true,attributeFilter:['class']})
+  }else syncEntranceVideo()
 }
 new IntersectionObserver(([entry])=>{
   hero.toggleAttribute('data-onscreen',entry.isIntersecting)
