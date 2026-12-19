@@ -44,7 +44,7 @@ function animatePanel(canvas,paint,gl){
   new ResizeObserver(()=>{
     width=canvas.clientWidth
     height=canvas.clientHeight
-    const ratio=Math.min(devicePixelRatio,gl ? 1.5 : 2.5,3600/width)
+    const ratio=Math.min(devicePixelRatio,gl||matchMedia('(max-width:700px)').matches ? 1.5 : 2.5,3600/width)
     canvas.width=Math.round(width*ratio)
     canvas.height=Math.round(height*ratio)
     ctx?.setTransform(ratio,0,0,ratio,0,0)

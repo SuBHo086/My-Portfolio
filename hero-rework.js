@@ -112,7 +112,7 @@ function wake(){if(!raf){last=0;raf=requestAnimationFrame(paint)}}
 function layout(){
   w=surface.clientWidth;h=surface.clientHeight
   if(!w||!h)return
-  dpr=Math.min(devicePixelRatio,2)
+  dpr=Math.min(devicePixelRatio,w<=700 ? 1.5 : 2)
   surface.width=Math.round(w*dpr);surface.height=Math.round(h*dpr)
   layer.width=surface.width;layer.height=surface.height
   ctx.setTransform(dpr,0,0,dpr,0,0);lc.setTransform(dpr,0,0,dpr,0,0)
@@ -164,7 +164,7 @@ function layout(){
   wake()
 }
 function point(e){
-  if(!titleReady||zoom>.05||root.classList.contains('opening'))return
+  if(e.pointerType==='touch'||!titleReady||zoom>.05||root.classList.contains('opening'))return
   const rect=surface.getBoundingClientRect()
   pointer.x=e.clientX-rect.left;pointer.y=e.clientY-rect.top
   wake()
@@ -228,11 +228,14 @@ if(entranceVideo){
       titleReady=true
       wake()
     }
-    if(document.hidden||hero.dataset.motion==='off'||hero.hasAttribute('data-entrance-complete')){
+    if(document.hidden||hero.dataset.motion==='off'||hero.hasAttribute('data-entrance-complete')||
+      hero.hasAttribute('data-zooming')||hero.hasAttribute('data-through')||!hero.hasAttribute('data-onscreen')){
       entranceVideo.pause();return
     }
     const attempt=entranceVideo.play()
-    if(attempt&&typeof attempt.catch==='function')attempt.catch(useStaticHero)
+    if(attempt&&typeof attempt.catch==='function')attempt.catch(error=>{
+      if(error.name!=='AbortError')useStaticHero()
+    })
   }
   entranceVideo.addEventListener('ended',()=>hero.setAttribute('data-entrance-complete',''))
   entranceVideo.addEventListener('ended',revealTitle)
@@ -241,6 +244,9 @@ if(entranceVideo){
   entranceReduced.addEventListener('change',syncEntranceVideo)
   document.addEventListener('visibilitychange',syncEntranceVideo)
   motion.addEventListener('click',syncEntranceVideo)
+  new MutationObserver(syncEntranceVideo).observe(hero,{
+    attributes:true,attributeFilter:['data-zooming','data-through','data-onscreen']
+  })
   if(startTime){
     if(entranceVideo.readyState)entranceVideo.currentTime=startTime
     else entranceVideo.addEventListener('loadedmetadata',()=>{
@@ -264,7 +270,8 @@ new IntersectionObserver(([entry])=>{
 const smoke=$('.hero-smoke')
 function syncSmoke(){
   const enabled=hero.dataset.motion==='on'||(!reduced.matches&&hero.dataset.motion!=='off')
-  const visible=hero.hasAttribute('data-onscreen')&&!hero.hasAttribute('data-inside')&&!document.hidden
+  const visible=hero.hasAttribute('data-onscreen')&&!hero.hasAttribute('data-inside')&&
+    !hero.hasAttribute('data-zooming')&&!document.hidden
   if(!enabled||!visible||!entranceVideo.ended||hero.hasAttribute('data-video-fallback')){
     smoke.pause()
     return
@@ -278,11 +285,11 @@ document.addEventListener('visibilitychange',syncSmoke)
 reduced.addEventListener('change',syncSmoke)
 new MutationObserver(syncSmoke).observe(hero,{
   attributes:true,
-  attributeFilter:['data-onscreen','data-inside','data-motion','data-video-fallback']
+  attributeFilter:['data-onscreen','data-inside','data-zooming','data-motion','data-video-fallback']
 })
 function moveReveal(event){
-  if(root.classList.contains('opening'))return
-  if(event.pointerType==='touch'&&event.buttons===0)return
+  if(root.classList.contains('opening')||hero.hasAttribute('data-inside')||hero.hasAttribute('data-zooming'))return
+  if(event.pointerType==='touch'&&event.type!=='pointerdown')return
   const rect=hero.getBoundingClientRect()
   hero.style.setProperty('--spot-x',(event.clientX-rect.left)+'px')
   hero.style.setProperty('--spot-y',(event.clientY-rect.top)+'px')
@@ -300,6 +307,8 @@ const clamp01=value=>Math.max(0,Math.min(1,value))
 const scene=$('.hero-scroll'),word=$('.hero-word'),portal=$('.clock-portal'),visual=$('.hero-visual')
 let zoomFrame=0,zoom=0,scrollLength=1,sceneStart=0,previousFrame=0
 let zoomVelocity=0
+const clockComplete=.70
+let settledTarget
 let focus={x:0,y:0,radius:8},viewportWidth=1,viewportHeight=1,maxScale=1
 let counter={x:0,y:0,radius:8}
 const vector=$('.hero-vector'),vectorName=$('.hero-vector-name'),inkGradient=$('#hero-word-ink')
@@ -351,17 +360,28 @@ function measureZoom(){
   viewportHeight=visual.clientHeight||1
   const distanceToCorner=Math.hypot(Math.max(focus.x,viewportWidth-focus.x),Math.max(focus.y,viewportHeight-focus.y))
   maxScale=distanceToCorner/Math.max(2,focus.radius)*1.16
+  settledTarget=undefined
   scheduleZoom()
+}
+function motionDisabled(){
+  return (reduced.matches&&hero.dataset.motion!=='on')||hero.dataset.motion==='off'
+}
+function zoomTarget(){
+  if(motionDisabled())return 0
+  const progress=(scrollY-sceneStart)/scrollLength
+  // Let the clock settle just before the sticky scene releases on phones.
+  return Math.min(clockComplete,Math.max(0,progress)*(viewportWidth<=700 ? .78 : 1))
 }
 function renderZoom(now){
   zoomFrame=0
-  const disabled=(reduced.matches&&hero.dataset.motion!=='on')||hero.dataset.motion==='off'
-  const target=disabled?0:clamp01((scrollY-sceneStart)/scrollLength)
+  const disabled=motionDisabled()
+  const mobile=viewportWidth<=700
+  const target=zoomTarget()
   const delta=target-zoom
   const dt=previousFrame?Math.min(42,now-previousFrame):16.7
   previousFrame=now
   // A critically damped spring preserves velocity between wheel events and reversals.
-  const rate=1/76
+  const rate=1/(mobile ? 44 : 76)
   const decay=Math.exp(-rate*dt)
   const change=zoomVelocity-rate*delta
   zoom=target+(change*dt-delta)*decay
@@ -383,8 +403,6 @@ function renderZoom(now){
   const center=smooth((zoom-.075)/.29)
   const cx=focus.x+(viewportWidth/2-focus.x)*center
   const cy=focus.y+(viewportHeight/2-focus.y)*center
-  const viewBox=[focus.x-cx/scale,focus.y-cy/scale,viewportWidth/scale,viewportHeight/scale].join(' ')
-  if(vector.getAttribute('viewBox')!==viewBox)vector.setAttribute('viewBox',viewBox)
   word.style.setProperty('--vector-in',smooth((zoom-.022)/.018))
   visual.style.setProperty('--dive',smooth((zoom-.08)/.22))
   visual.style.setProperty('--header-out',smooth((zoom-.015)/.115))
@@ -392,8 +410,21 @@ function renderZoom(now){
   // The clip extends under the strokes of the A. Its edges stay hidden behind the type.
   const unit=titleSize*scale
   // Switch before the browser reaches its large-font rasterization limit.
-  const outline=unit>1.55*Math.max(viewportWidth,viewportHeight)
+  const outline=unit>(mobile ? 1.8*viewportWidth : 1.55*Math.max(viewportWidth,viewportHeight))
   vector.toggleAttribute('data-outline',outline)
+  hero.toggleAttribute('data-zooming',mobile&&!disabled&&zoom>.022)
+  // Keep the full title at a fixed SVG viewport during the first part of the
+  // mobile zoom. Once only the A is visible, draw its outline at full resolution.
+  if(mobile&&!outline){
+    const viewBox=`0 0 ${viewportWidth} ${viewportHeight}`
+    if(vector.getAttribute('viewBox')!==viewBox)vector.setAttribute('viewBox',viewBox)
+    vector.style.transform=scale===1&&center===0?'':
+      `translate3d(${cx-focus.x*scale}px,${cy-focus.y*scale}px,0) scale(${scale})`
+  }else{
+    vector.style.transform=''
+    const viewBox=[focus.x-cx/scale,focus.y-cy/scale,viewportWidth/scale,viewportHeight/scale].join(' ')
+    if(vector.getAttribute('viewBox')!==viewBox)vector.setAttribute('viewBox',viewBox)
+  }
   const top=cy-unit*.35
   const base=cy+unit*.16
   const half=unit*.145
@@ -405,12 +436,12 @@ function renderZoom(now){
     `polygon(${cx}px ${top}px,${cx+half}px ${base}px,${cx-half}px ${base}px)`
   portal.style.visibility=disabled||zoom>.04?'visible':'hidden'
   word.style.visibility=through&&!disabled?'hidden':'visible'
+  hero.toggleAttribute('data-through',through&&!disabled)
   portal.style.setProperty('--portal-cover',smooth((zoom-.04)/.06))
   portal.style.setProperty('--portal-in',smooth((zoom-.215)/.085))
   portal.style.setProperty('--details-in',smooth((zoom-.52)/.16))
   const portalSize=smooth((zoom-.21)/.46)
   portal.style.setProperty('--portal-size',portalSize)
-  const mobile=viewportWidth<=700
   const lift=Math.min(mobile ? 52 : 88,viewportHeight*(mobile ? .06 : .08))
   portal.style.setProperty('--portal-lift',`${lift*portalSize}px`)
   portal.style.setProperty('--origin-x',`${cx-viewportWidth/2}px`)
@@ -418,16 +449,20 @@ function renderZoom(now){
   hero.toggleAttribute('data-inside',zoom>.20)
   portal.toggleAttribute('data-ready',zoom>.69)
   if(!settled)scheduleZoom()
-  else previousFrame=0
+  else{
+    settledTarget=target
+    previousFrame=0
+  }
 }
-function scheduleZoom(){if(!zoomFrame)zoomFrame=requestAnimationFrame(renderZoom)}
+function scheduleZoom(){
+  if(!zoomFrame&&zoomTarget()!==settledTarget)zoomFrame=requestAnimationFrame(renderZoom)
+}
 function syncZoom(){
   scene.classList.toggle('force-motion',hero.dataset.motion==='on')
   scene.classList.toggle('pause-motion',hero.dataset.motion==='off')
   measureZoom()
 }
 window.addEventListener('scroll',scheduleZoom,{passive:true})
-window.addEventListener('resize',measureZoom,{passive:true})
 new ResizeObserver(measureZoom).observe(scene)
 new MutationObserver(syncZoom).observe(hero,{attributes:true,attributeFilter:['data-motion']})
 reduced.addEventListener('change',syncZoom)

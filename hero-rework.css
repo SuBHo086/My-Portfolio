@@ -1,6 +1,7 @@
-.hero-scroll{position:relative;height:calc(100svh + clamp(1680px,330svh,3480px))}
+.hero-scroll{--hero-travel:clamp(1680px,330svh,3480px);position:relative;height:calc(100svh + var(--hero-travel))}
 .hero-scroll>.hero{position:sticky;top:0;height:100svh;min-height:0;overflow:hidden;isolation:isolate;background:#110f0e;color:#fff4dd}
 .hero-visual{position:absolute;inset:0;overflow:hidden;background:#110f0e;color:#fff4dd}
+.hero[data-through] .hero-visual{visibility:hidden}
 .hero-smoke{opacity:0;transition:opacity .24s linear}
 .hero-smoke[data-playing]{opacity:1}
 .hero[data-video-fallback] .hero-smoke{display:none}
@@ -9,6 +10,7 @@
 .hero-smoke,.hero-entrance{position:absolute;inset:0;z-index:3;width:100%;height:100%;object-fit:cover;object-position:50% 20%;transform:scale(1.025);pointer-events:none;background:#110f0e}
 .hero-spotlight{z-index:4;opacity:0;filter:brightness(1.48) saturate(1.13);mask-image:radial-gradient(circle 155px at var(--spot-x,50%) var(--spot-y,34%),#000 0,#000b 48%,transparent 100%);-webkit-mask-image:radial-gradient(circle 155px at var(--spot-x,50%) var(--spot-y,34%),#000 0,#000b 48%,transparent 100%);transition:opacity .16s linear}
 .hero[data-reveal][data-entrance-complete] .hero-spotlight{opacity:1}
+.hero[data-zooming] .hero-spotlight{visibility:hidden}
 .hero[data-entrance-complete]:not([data-video-fallback]) .hero-spotlight{background-image:url("assets/hero-entrance-end.webp")}
 .hero[data-video-fallback] .hero-entrance{display:none}
 .hero-visual:after{content:"";position:absolute;inset:0;z-index:4;background:#110f0e;opacity:var(--dive,0);pointer-events:none}
@@ -73,8 +75,9 @@
 .hero-scroll.pause-motion .clock-portal{position:relative;min-height:100svh;background:var(--portal-bg);pointer-events:auto}
 .hero-scroll.pause-motion .clock-portal .clock{opacity:1;transform:none}
 .hero-scroll.pause-motion .clock-meta,.hero-scroll.pause-motion .world-time-board{opacity:1}
-.hero-scroll.force-motion{height:calc(100svh + clamp(1680px,330svh,3480px))}
 @media(max-width:700px){
+  .hero-scroll{--hero-travel:clamp(900px,205svh,1800px)}
+  .hero[data-zooming] .hero-vector:not([data-outline]){transform-origin:0 0;will-change:transform}
   .hero-header{width:92%;height:74px}
   .hero-header nav{gap:0}
   .hero-portrait{background-position:49% 20%;transform:scale(1.04)}
