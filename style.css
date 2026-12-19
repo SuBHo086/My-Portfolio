@@ -17,6 +17,7 @@ svg{display:block;width:1.35em;height:1.35em}
 .mono,.index button, sup{font:400 clamp(11px,.9vw,16px)/1.4 Geist,monospace;letter-spacing:.03em;text-transform:uppercase}
 .loader{display:none}
 .opening .loader{position:fixed;inset:0;width:100%;height:100%;z-index:40;display:block;pointer-events:none;background:#ff531c}
+.opening-stripes{position:absolute;inset:0;overflow:hidden}
 header,.section-head,.bottom,.contact-links{display:flex;align-items:center;justify-content:space-between}
 header{height:clamp(84px,7.6vw,144px);position:relative}
 .brand svg{width:clamp(52px,4.6vw,87px);height:auto}

@@ -17,7 +17,7 @@
 try { document.documentElement.dataset.theme = localStorage.getItem('sayan-theme') || (matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light') } catch {}
 if (!location.hash && !matchMedia('(prefers-reduced-motion:reduce)').matches) {
  document.documentElement.classList.add('opening')
- setTimeout(()=>document.documentElement.classList.remove('opening'),2700)
+ window.openingFallback=setTimeout(()=>document.documentElement.classList.remove('opening'),4000)
 }
 </script>
 <link rel="stylesheet" href="vendor/lenis.css">
@@ -47,21 +47,21 @@ if (!location.hash && !matchMedia('(prefers-reduced-motion:reduce)').matches) {
 <div class="hero-scroll" id="top">
 <section class="hero" aria-label="Introduction">
 <div class="hero-visual">
-<div class="hero-background" aria-hidden="true"><span></span></div>
 <div class="hero-portrait" aria-hidden="true"></div>
 <div class="hero-hair" aria-hidden="true"></div>
 <video class="hero-entrance" muted playsinline preload="auto" poster="assets/hero-entrance-poster.webp" aria-hidden="true" tabindex="-1">
   <source src="assets/hero-entrance.mp4" type="video/mp4">
 </video>
+<video class="hero-smoke" muted playsinline loop preload="none" aria-hidden="true" tabindex="-1" src="assets/hero-smoke.mp4"></video>
 <div class="hero-portrait hero-spotlight" aria-hidden="true"></div>
 <header class="wrap hero-header">
 <a class="brand" aria-label="Sayan Dhar home" href="#top">
   <svg viewBox="0 0 76 42" aria-hidden="true">
     <defs>
-      <mask id="sd-shape" x="0" y="0" width="76" height="42" maskUnits="userSpaceOnUse">
+      <clipPath id="sd-shape">
         <path fill="#fff" d="M37 2H17C-1 2-4 24 12 24h10c5 0 4 6-1 6H2L0 40h20c18 0 20-23 5-23H14c-4 0-3-5 2-5h19z"/>
-        <path fill="#fff" fill-rule="evenodd" d="M40 2h14c31 0 25 38-2 38H32zm9 10-4 18h6c13 0 16-18 3-18z"/>
-      </mask>
+        <path clip-rule="evenodd" d="M40 2h14c31 0 25 38-2 38H32zm9 10-4 18h6c13 0 16-18 3-18z"/>
+      </clipPath>
       <linearGradient id="sd-base" x2="0%" y2="100%">
         <stop stop-color="#ffce89"/>
         <stop offset="1" stop-color="#ff8361"/>
@@ -71,7 +71,7 @@ if (!location.hash && !matchMedia('(prefers-reduced-motion:reduce)').matches) {
         <stop offset="1" stop-color="#c9360c"/>
       </linearGradient>
     </defs>
-    <g mask="url(#sd-shape)">
+    <g clip-path="url(#sd-shape)">
       <rect width="76" height="42" fill="url(#sd-base)"/>
       <path class="brand-liquid brand-liquid-back" fill="#ff9b3f" d="M0 14c20-14 20-14 40 0s20 14 40 0c20-14 20-14 40 0s20 14 40 0V44H0z"/>
       <path class="brand-liquid brand-liquid-front" fill="url(#sd-ink)" d="M0 25c20-12 20-12 40 0s20 12 40 0c20-12 20-12 40 0s20 12 40 0V44H0z"/>
@@ -90,8 +90,9 @@ if (!location.hash && !matchMedia('(prefers-reduced-motion:reduce)').matches) {
 <canvas id="hero-name-canvas" aria-hidden="true"></canvas>
 <svg class="hero-vector" aria-hidden="true" preserveAspectRatio="none">
 <defs><linearGradient id="hero-word-ink" gradientUnits="userSpaceOnUse" y1="0" y2="0"></linearGradient></defs>
-<path class="hero-aperture" fill="#110f0e"></path>
 <text class="hero-vector-name" text-anchor="middle" fill="url(#hero-word-ink)">SAYAN DHAR</text>
+<path class="hero-zoom-a" display="none" fill="#fff" fill-rule="evenodd"
+  d="M251 -727H521L761 0H548L506 -140H266L224 0H10Z M382 -527H389L461 -287H310Z"/>
 </svg>
 </div>
 <div class="hero-footer">

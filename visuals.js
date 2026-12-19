@@ -4,6 +4,7 @@ function animatePanel(canvas,paint,gl){
   const cursor={x:0,y:0}
   let width,height,visible=false,frame,tx=0,ty=0,previous=0
   const panel=canvas.parentNode
+  const hero=panel.closest('.hero')
   function track(event){
     const box=canvas.getBoundingClientRect()
     tx=2*(event.clientX-box.left)/box.width-1
@@ -30,16 +31,16 @@ function animatePanel(canvas,paint,gl){
     ctx?.translate(width/2,height/2)
     paint(ctx,width,height,reduced.matches?0:ms/1000,cursor)
     ctx?.restore()
-    if(visible&&!reduced.matches){
-      if(root.classList.contains('opening')&&ms<1230){
-        frame=requestAnimationFrame(function wait(t){frame=requestAnimationFrame(t<1230&&root.classList.contains('opening')?wait:draw)})
-      }else frame=requestAnimationFrame(draw)
-    }
+    if(visible&&!reduced.matches)frame=requestAnimationFrame(draw)
   }
   function refresh(){
     cancelAnimationFrame(frame)
+    // The sticky clock intersects the viewport even behind the intro and video.
+    const staticLayout=hero?.dataset.motion==='off'||(reduced.matches&&hero?.dataset.motion!=='on')
+    if(hero&&!staticLayout&&!hero.hasAttribute('data-inside'))return
     if(visible&&width)draw(performance.now())
   }
+  if(hero)new MutationObserver(refresh).observe(hero,{attributes:true,attributeFilter:['data-inside','data-motion']})
   new ResizeObserver(()=>{
     width=canvas.clientWidth
     height=canvas.clientHeight

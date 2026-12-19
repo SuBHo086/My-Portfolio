@@ -13,28 +13,68 @@ setInterval(updateWorldTimes,15000);
 const surface=$('#hero-name-canvas'),ctx=surface.getContext('2d')
 const mask=document.createElement('canvas'),mc=mask.getContext('2d',{willReadFrequently:true})
 const layer=document.createElement('canvas'),lc=layer.getContext('2d')
-let tiles=[],w=0,h=0,dpr=1,raf=0,last=0,elapsed=0,visible=false
+let tiles=[],w=0,h=0,dpr=1,raf=0,last=0,visible=false
 const active=new Set(),pointer={x:-2000,y:-2000}
 const cell=3
 let initials=[]
+const title='SAYAN DHAR'
+const revealDuration=1450
+let titleSize=0, baseline=0, revealStart=null, titleReady=false
+function revealTitle(){
+  if(titleReady||revealStart!==null)return
+  revealStart=performance.now()
+  wake()
+}
+function paintEntrance(ms){
+  if(titleReady)return false
+  ctx.clearRect(0,0,w,h)
+  if(revealStart===null)return true
+  const elapsed=ms-revealStart
+  if(elapsed>=revealDuration){
+    titleReady=true
+    return false
+  }
+  const t=clamp01(elapsed/revealDuration)
+  const ease=t*t*(3-2*t)
+  // A diagonal band of light picks up the lettering from the same side as the smoke.
+  const edge=w*(1.52*ease-.26)
+  const feather=w*.23
+  const light=ctx.createLinearGradient(edge-feather,baseline,edge+feather,baseline+titleSize*.38)
+  light.addColorStop(0,'rgba(255,104,47,0)')
+  light.addColorStop(.36,'#ff9b4c')
+  light.addColorStop(.53,'#ff5a12')
+  light.addColorStop(1,'#ff4200')
+  const exposure=ctx.createLinearGradient(edge-feather,baseline,edge+feather,baseline+titleSize*.38)
+  exposure.addColorStop(0,'white')
+  exposure.addColorStop(.4,'#ffffffeb')
+  exposure.addColorStop(1,'transparent')
+  ctx.save()
+  ctx.translate(w/2,baseline-titleSize*.36)
+  const scale=1+.055*(1-t)**3
+  ctx.scale(scale,scale)
+  ctx.translate(-w/2,-baseline+titleSize*.36)
+  ctx.drawImage(mask,0,0,w,h)
+  ctx.globalCompositeOperation='source-atop'
+  ctx.fillStyle=light
+  ctx.fillRect(0,0,w,h)
+  ctx.globalCompositeOperation='destination-in'
+  ctx.fillStyle=exposure
+  ctx.fillRect(0,0,w,h)
+  ctx.restore()
+  raf=requestAnimationFrame(paint)
+  return true
+}
 function paint(ms){
   raf=0
   if(!w||!h)return
-  const running=visible&&(!reduced.matches||$('.hero').dataset.motion==='on')&&$('.hero').dataset.motion!=='off'&&!document.hidden
+  if(paintEntrance(ms))return
   const dt=last?Math.min(40,ms-last):16
   last=ms
-  if(running)elapsed+=dt
   lc.clearRect(0,0,w,h)
   lc.drawImage(mask,0,0,w,h)
-  lc.globalCompositeOperation='source-in'
-  lc.fillStyle='#ffffff'
-  lc.fillRect(0,0,w,h)
-  lc.globalCompositeOperation='source-atop'
-  lc.fillStyle='#ff682f'
-  for(const [left,width] of initials)lc.fillRect(left,0,width,h)
   lc.globalCompositeOperation='destination-out'
   const radius=Math.min(125,w*.23)
-  if(!reduced.matches||$('.hero').dataset.motion==='on'){
+  if(visible && pointer.x >= 0 && hero.dataset.motion!=='off' && (!reduced.matches||hero.dataset.motion==='on')){
     for(const p of tiles){
       const dx=p.x-pointer.x,dy=p.y-pointer.y
       if(Math.abs(dx)>radius||Math.abs(dy)>radius)continue
@@ -42,8 +82,13 @@ function paint(ms){
       if(edge>0){p.target=Math.min(1,edge*2.8);active.add(p)}
     }
   }
+  let settling=false
   for(const p of active){
-    p.a+=(p.target-p.a)*(1-Math.exp(-dt/(p.target>p.a?45:240)))
+    if(Math.abs(p.target-p.a)<.001)p.a=p.target
+    else{
+      p.a+=(p.target-p.a)*(1-Math.exp(-dt/(p.target>p.a?45:240)))
+      settling=true
+    }
     p.target=0
     if(p.a<.009){active.delete(p);continue}
     lc.globalAlpha=p.a
@@ -52,13 +97,6 @@ function paint(ms){
   lc.globalAlpha=1
   lc.globalCompositeOperation='source-over'
   ctx.clearRect(0,0,w,h)
-  const aperture=counter.radius
-  ctx.fillStyle='#110f0e'
-  ctx.beginPath()
-  ctx.moveTo(counter.x,counter.y-aperture*2.5)
-  ctx.lineTo(counter.x+aperture*2.25,counter.y+aperture*1.85)
-  ctx.lineTo(counter.x-aperture*2.25,counter.y+aperture*1.85)
-  ctx.closePath();ctx.fill()
   ctx.drawImage(layer,0,0,w,h)
   ctx.fillStyle='#ffffff'
   for(const p of active){
@@ -68,7 +106,7 @@ function paint(ms){
     ctx.fillRect(p.x+p.dx*distance,p.y+p.dy*distance-12*p.a,1+p.seed*1.2,1+p.seed)
   }
   ctx.globalAlpha=1
-  if(active.size||(running&&pointer.x>-1000))raf=requestAnimationFrame(paint)
+  if(settling&&active.size)raf=requestAnimationFrame(paint)
 }
 function wake(){if(!raf){last=0;raf=requestAnimationFrame(paint)}}
 function layout(){
@@ -81,20 +119,44 @@ function layout(){
   mask.width=layer.width;mask.height=layer.height
   mc.setTransform(dpr,0,0,dpr,0,0)
   mc.font='900 100px Inter, Arial'
-  const size=Math.min(h*.72,w*.92/mc.measureText('SAYAN DHAR').width*100)
+  const size=Math.min(h*.72,w*.92/mc.measureText(title).width*100)
   mc.font='900 '+size+'px Inter, Arial';mc.textAlign='center';mc.fillStyle='white'
   const y=h*.61+size*.35+43
-  mc.fillText('SAYAN DHAR',w/2,y)
-  const left=(w-mc.measureText('SAYAN DHAR').width)/2
-  initials=[[left-size*.1,mc.measureText('S').width+size*.1],[left+mc.measureText('SAYAN ').width,mc.measureText('D').width]]
-  const data=mc.getImageData(0,0,mask.width,mask.height).data
-  counter=readCounter(data,left,size,y)
+  mc.fillText(title,w/2,y)
+  const left=(w-mc.measureText(title).width)/2
+  baseline=y
+  titleSize=size
+  // Put each colour boundary in the actual gap between the glyphs.
+  const glyphGap=(prefix,next)=>{
+    const nextStart=mc.measureText(prefix+next).width-mc.measureText(next).width
+    mc.textAlign='left'
+    const right=mc.measureText(prefix).actualBoundingBoxRight
+    const nextLeft=nextStart-mc.measureText(next).actualBoundingBoxLeft
+    mc.textAlign='center'
+    return Math.round(left+(right+nextLeft)/2)
+  }
+  const dStart=left+mc.measureText('SAYAN ').width
+  initials=[[0,glyphGap('S','A')],[dStart,glyphGap('SAYAN D','H')-dStart]]
+  mc.globalCompositeOperation='source-atop'
+  mc.fillStyle='#ff682f'
+  for(const [x,width] of initials)mc.fillRect(x,0,width,h)
+  mc.globalCompositeOperation='source-over'
+  // Only read back the strip containing the letters, especially on high-DPI screens.
+  const firstRow=Math.max(0,Math.floor(y-size))
+  const lastRow=Math.min(h,Math.ceil(y+3))
+  const pixelTop=Math.floor(firstRow*dpr)
+  const pixels=mc.getImageData(0,pixelTop,mask.width,Math.ceil(lastRow*dpr)-pixelTop).data
+  const alphaAt=(x,row)=>{
+    const offset=(Math.floor(row*dpr)-pixelTop)*mask.width+Math.floor(x*dpr)
+    return pixels[offset*4+3] ?? 0
+  }
+  counter=readCounter(alphaAt,left,size,y)
   setZoomLettering(size,y)
   measureZoom()
   tiles=[];active.clear()
-  for(let j=Math.max(0,Math.floor(y-size));j<Math.min(h,y+3);j+=cell){
+  for(let j=firstRow;j<lastRow;j+=cell){
     for(let i=0;i<w;i+=cell){
-      if(data[(Math.floor((j+1)*dpr)*mask.width+Math.floor((i+1)*dpr))*4+3]<100)continue
+      if(alphaAt(i+1,j+1)<100)continue
       const seed=Math.random(),angle=seed*63
       tiles.push({x:i,y:j,a:0,target:0,seed,accent:initials.some(([start,width])=>i>=start&&i<start+width),dx:Math.cos(angle),dy:Math.sin(angle)*.76})
     }
@@ -102,6 +164,7 @@ function layout(){
   wake()
 }
 function point(e){
+  if(!titleReady||zoom>.05||root.classList.contains('opening'))return
   const rect=surface.getBoundingClientRect()
   pointer.x=e.clientX-rect.left;pointer.y=e.clientY-rect.top
   wake()
@@ -110,12 +173,13 @@ function leave(){pointer.x=pointer.y=-2000;wake()}
 surface.onpointermove=surface.onpointerdown=point
 surface.onpointerleave=surface.onpointercancel=leave
 surface.onpointerup=e=>{if(e.pointerType!=='mouse')leave()}
-new ResizeObserver(layout).observe(surface)
+// The first ResizeObserver notification builds the title once the font is ready.
+const observeTitle=()=>new ResizeObserver(layout).observe(surface)
+document.fonts.load('900 100px Inter').then(observeTitle,observeTitle)
 new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;if(!visible)leave();wake()}).observe(surface)
 new MutationObserver(wake).observe($('.hero'),{attributes:true,attributeFilter:['data-motion']})
 document.addEventListener('visibilitychange',wake)
 reduced.addEventListener('change',wake)
-document.fonts.ready.then(layout)
 const hero=$('.hero'), motion=$('#hero-motion')
 function syncMotionButton(){
   const override=hero.dataset.motion
@@ -133,7 +197,12 @@ motion.onclick=()=>{
 const entranceVideo=$('.hero-entrance')
 if(entranceVideo){
   const entranceReduced=matchMedia('(prefers-reduced-motion: reduce)')
+  const startTime=matchMedia('(max-width:700px)').matches ? 1.5 : 0
+  if(startTime)entranceVideo.poster='assets/hero-entrance-mobile-poster.webp'
+
   const useStaticHero=()=>{
+    titleReady=true
+    wake()
     entranceVideo.pause()
     hero.setAttribute('data-video-fallback','')
     hero.setAttribute('data-entrance-complete','')
@@ -147,12 +216,17 @@ if(entranceVideo){
     const reduceMotion=entranceReduced.matches&&hero.dataset.motion!=='on'
     if(reduceMotion){useStaticHero();return}
     if(entranceVideo.error){useStaticHero();return}
+    if(startTime&&!entranceVideo.readyState)return
     if(hero.hasAttribute('data-video-fallback')){
       hero.removeAttribute('data-video-fallback')
       if(hero.hasAttribute('data-entrance-complete')){
         hero.removeAttribute('data-entrance-complete')
-        try{entranceVideo.currentTime=0}catch{}
+        entranceVideo.currentTime=startTime
       }
+    }
+    if(hero.dataset.motion==='off'){
+      titleReady=true
+      wake()
     }
     if(document.hidden||hero.dataset.motion==='off'||hero.hasAttribute('data-entrance-complete')){
       entranceVideo.pause();return
@@ -161,11 +235,19 @@ if(entranceVideo){
     if(attempt&&typeof attempt.catch==='function')attempt.catch(useStaticHero)
   }
   entranceVideo.addEventListener('ended',()=>hero.setAttribute('data-entrance-complete',''))
+  entranceVideo.addEventListener('ended',revealTitle)
   entranceVideo.addEventListener('error',useStaticHero)
   entranceVideo.addEventListener('playing',()=>hero.removeAttribute('data-video-fallback'))
   entranceReduced.addEventListener('change',syncEntranceVideo)
   document.addEventListener('visibilitychange',syncEntranceVideo)
   motion.addEventListener('click',syncEntranceVideo)
+  if(startTime){
+    if(entranceVideo.readyState)entranceVideo.currentTime=startTime
+    else entranceVideo.addEventListener('loadedmetadata',()=>{
+      entranceVideo.currentTime=startTime
+      syncEntranceVideo()
+    },{once:true})
+  }
   if(root.classList.contains('opening')){
     entranceVideo.pause()
     const openingObserver=new MutationObserver((_,observer)=>{
@@ -179,7 +261,27 @@ if(entranceVideo){
 new IntersectionObserver(([entry])=>{
   hero.toggleAttribute('data-onscreen',entry.isIntersecting)
 }).observe(hero)
+const smoke=$('.hero-smoke')
+function syncSmoke(){
+  const enabled=hero.dataset.motion==='on'||(!reduced.matches&&hero.dataset.motion!=='off')
+  const visible=hero.hasAttribute('data-onscreen')&&!hero.hasAttribute('data-inside')&&!document.hidden
+  if(!enabled||!visible||!entranceVideo.ended||hero.hasAttribute('data-video-fallback')){
+    smoke.pause()
+    return
+  }
+  smoke.play().catch(()=>smoke.removeAttribute('data-playing'))
+}
+smoke.addEventListener('playing',()=>smoke.setAttribute('data-playing',''))
+smoke.addEventListener('error',()=>smoke.removeAttribute('data-playing'))
+entranceVideo.addEventListener('ended',syncSmoke)
+document.addEventListener('visibilitychange',syncSmoke)
+reduced.addEventListener('change',syncSmoke)
+new MutationObserver(syncSmoke).observe(hero,{
+  attributes:true,
+  attributeFilter:['data-onscreen','data-inside','data-motion','data-video-fallback']
+})
 function moveReveal(event){
+  if(root.classList.contains('opening'))return
   if(event.pointerType==='touch'&&event.buttons===0)return
   const rect=hero.getBoundingClientRect()
   hero.style.setProperty('--spot-x',(event.clientX-rect.left)+'px')
@@ -197,16 +299,21 @@ window.addEventListener('blur',clearReveal)
 const clamp01=value=>Math.max(0,Math.min(1,value))
 const scene=$('.hero-scroll'),word=$('.hero-word'),portal=$('.clock-portal'),visual=$('.hero-visual')
 let zoomFrame=0,zoom=0,scrollLength=1,sceneStart=0,previousFrame=0
+let zoomVelocity=0
 let focus={x:0,y:0,radius:8},viewportWidth=1,viewportHeight=1,maxScale=1
 let counter={x:0,y:0,radius:8}
 const vector=$('.hero-vector'),vectorName=$('.hero-vector-name'),inkGradient=$('#hero-word-ink')
+const zoomA=$('.hero-zoom-a')
 function setZoomLettering(size,baseline){
   const top=surface.offsetTop,left=surface.offsetLeft
-  const x=left+counter.x,y=top+counter.y,r=counter.radius
   const width=hero.clientWidth
   vectorName.setAttribute('x',left+w/2)
   vectorName.setAttribute('y',top+baseline)
   vectorName.setAttribute('font-size',size)
+  // Inter Tight 900 outline in thousandths of an em, aligned to the second A.
+  vector.removeAttribute('data-outline')
+  const origin=vectorName.getStartPositionOfChar(3)
+  zoomA.setAttribute('transform',`translate(${origin.x} ${origin.y}) scale(${size/1000})`)
   inkGradient.setAttribute('x1','0')
   inkGradient.setAttribute('x2',width)
   const [s,d]=initials
@@ -217,16 +324,15 @@ function setZoomLettering(size,baseline){
     stop.setAttribute('stop-color',color)
     return stop
   }))
-  $('.hero-aperture').setAttribute('d','M '+x+' '+(y-r*2.5)+' L '+(x+r*2.25)+' '+(y+r*1.85)+' H '+(x-r*2.25)+' Z')
 }
-function readCounter(data,left,size,baseline){
+function readCounter(alphaAt,left,size,baseline){
   const start=left+mc.measureText('SAY').width
   const end=left+mc.measureText('SAYA').width
   const center=(start+end)/2
   const gaps=[]
   for(let y=Math.floor(baseline-size*.60);y<baseline-size*.22;y++){
     if(y<0||y>=h)continue
-    const solid=x=>data[(Math.floor(y*dpr)*mask.width+Math.floor(x*dpr))*4+3]>160
+    const solid=x=>alphaAt(x,y)>160
     let l=Math.round(center),r=l
     if(solid(l))continue
     while(l>start&&!solid(l))l--
@@ -254,30 +360,64 @@ function renderZoom(now){
   const delta=target-zoom
   const dt=previousFrame?Math.min(42,now-previousFrame):16.7
   previousFrame=now
-  zoom=disabled||Math.abs(delta)<.0004?target:zoom+delta*(1-Math.exp(-dt/115))
+  // A critically damped spring preserves velocity between wheel events and reversals.
+  const rate=1/76
+  const decay=Math.exp(-rate*dt)
+  const change=zoomVelocity-rate*delta
+  zoom=target+(change*dt-delta)*decay
+  zoomVelocity=(zoomVelocity-rate*change*dt)*decay
+  const settled=disabled||(Math.abs(target-zoom)<.00001&&Math.abs(zoomVelocity)<.000001)
+  if(settled){
+    zoom=target
+    zoomVelocity=0
+  }
+  // Scrolling early should still take the visitor through a visible A.
+  if(!titleReady&&zoom>.001){
+    revealTitle()
+    revealStart=Math.min(revealStart,now-revealDuration*clamp01(zoom/.035))
+    wake()
+  }
   const smooth=t=>{t=clamp01(t);return t*t*(3-2*t)}
-  // Complete the letter dive sooner; the clock then has a clear, settled hold
-  // while the remaining scroll continues through the transition runway.
-  const dive=smooth((zoom-.025)/.42)
+  const dive=smooth((zoom-.04)/.53)
   const scale=Math.pow(maxScale,dive)
-  // Project the counter back onto its original screen coordinates at every scale.
-  const x=focus.x-focus.x/scale
-  const y=focus.y-focus.y/scale
-  vector.setAttribute('viewBox',[x,y,viewportWidth/scale,viewportHeight/scale].join(' '))
-  word.style.setProperty('--vector-in',smooth(zoom/.05))
-  visual.style.setProperty('--dive',smooth((zoom-.11)/.27))
-  visual.style.setProperty('--exit-ink',smooth((zoom-.22)/.28))
-  visual.style.setProperty('--header-out',smooth((zoom-.025)/.19))
-  portal.style.setProperty('--portal-in',smooth((zoom-.17)/.16))
-  portal.style.setProperty('--portal-cover',smooth((zoom-.15)/.22))
-  const portalSize=smooth((zoom-.18)/.48)
+  const center=smooth((zoom-.075)/.29)
+  const cx=focus.x+(viewportWidth/2-focus.x)*center
+  const cy=focus.y+(viewportHeight/2-focus.y)*center
+  const viewBox=[focus.x-cx/scale,focus.y-cy/scale,viewportWidth/scale,viewportHeight/scale].join(' ')
+  if(vector.getAttribute('viewBox')!==viewBox)vector.setAttribute('viewBox',viewBox)
+  word.style.setProperty('--vector-in',smooth((zoom-.022)/.018))
+  visual.style.setProperty('--dive',smooth((zoom-.08)/.22))
+  visual.style.setProperty('--header-out',smooth((zoom-.015)/.115))
+
+  // The clip extends under the strokes of the A. Its edges stay hidden behind the type.
+  const unit=titleSize*scale
+  // Switch before the browser reaches its large-font rasterization limit.
+  const outline=unit>1.55*Math.max(viewportWidth,viewportHeight)
+  vector.toggleAttribute('data-outline',outline)
+  const top=cy-unit*.35
+  const base=cy+unit*.16
+  const half=unit*.145
+  // Keep drawing the A until its measured opening covers the farthest corner.
+  const through=focus.radius*scale>Math.hypot(
+    Math.max(cx,viewportWidth-cx),Math.max(cy,viewportHeight-cy)
+  )+2
+  portal.style.clipPath=disabled||through?'none':
+    `polygon(${cx}px ${top}px,${cx+half}px ${base}px,${cx-half}px ${base}px)`
+  portal.style.visibility=disabled||zoom>.04?'visible':'hidden'
+  word.style.visibility=through&&!disabled?'hidden':'visible'
+  portal.style.setProperty('--portal-cover',smooth((zoom-.04)/.06))
+  portal.style.setProperty('--portal-in',smooth((zoom-.215)/.085))
+  portal.style.setProperty('--details-in',smooth((zoom-.52)/.16))
+  const portalSize=smooth((zoom-.21)/.46)
   portal.style.setProperty('--portal-size',portalSize)
-  const smallScreen=matchMedia('(max-width:700px)').matches
-  const lift=Math.min(smallScreen?52:88,Math.max(smallScreen?28:42,viewportHeight*(smallScreen?.06:.08)))*portalSize
-  portal.style.setProperty('--portal-lift',`${lift}px`)
-  hero.toggleAttribute('data-inside',zoom>.13)
-  portal.toggleAttribute('data-ready',zoom>.86)
-  if(Math.abs(target-zoom)>.0004&&!disabled)scheduleZoom()
+  const mobile=viewportWidth<=700
+  const lift=Math.min(mobile ? 52 : 88,viewportHeight*(mobile ? .06 : .08))
+  portal.style.setProperty('--portal-lift',`${lift*portalSize}px`)
+  portal.style.setProperty('--origin-x',`${cx-viewportWidth/2}px`)
+  portal.style.setProperty('--origin-y',`${cy-viewportHeight/2}px`)
+  hero.toggleAttribute('data-inside',zoom>.20)
+  portal.toggleAttribute('data-ready',zoom>.69)
+  if(!settled)scheduleZoom()
   else previousFrame=0
 }
 function scheduleZoom(){if(!zoomFrame)zoomFrame=requestAnimationFrame(renderZoom)}

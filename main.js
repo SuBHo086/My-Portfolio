@@ -197,6 +197,7 @@ function playOpening(){
   function finish(){
     if(done)return
     done=true
+    clearTimeout(window.openingFallback)
     root.classList.remove('opening')
     window.removeEventListener("resize",resized)
     panel.replaceChildren()
@@ -212,7 +213,9 @@ function playOpening(){
     const pitch=Math.ceil(size*.965)
     const count=Math.ceil(h*.55/pitch)
     panel.style.fontSize=size+'px'
-    const fragment=document.createDocumentFragment()
+    const stripes=document.createElement('div')
+    stripes.className='opening-stripes'
+    const exits=[]
     for(let i=-count;i<=count;i++){
       const top=Math.round(.46*h+(i-.5)*pitch)
       if(top>h || top+pitch<0)continue
@@ -227,23 +230,26 @@ function playOpening(){
         word.innerHTML+='<svg><use href="#star"/></svg>'
       }
       row.append(word)
-      fragment.append(row)
+      stripes.append(row)
       const sign=i%2?1:-1
       const d=Math.min(Math.abs(i),5)
       const shift=sign*size*d*.46
       const translate=x=>'translate3d('+x+'px,0,0)'
       word.animate([
-        {transform:translate(sign*w*1.12),easing:'cubic-bezier(.5,0,.25,1)'},
-        {transform:translate(-.1*shift),offset:.54},
-        {transform:translate(.48*shift)}
-      ],{delay:d*85,duration:1520,fill:'both'})
-      row.animate([{transform:translate(0)},{transform:translate(-sign*(w+2))}],
-        {delay:1390+d*39,duration:625,easing:'cubic-bezier(.64,0,.34,1)',fill:'both'})
+        {transform:translate(sign*w*1.12)},
+        {transform:translate(.42*shift)}
+      ],{delay:d*55,duration:1050,easing:'cubic-bezier(.42,0,.12,1)',fill:'both'})
+      const exit=row.animate([
+        {transform:translate(0)},
+        {transform:translate(-sign*(w+2))}
+      ],{delay:1320+d*42,duration:920,easing:'cubic-bezier(.65,0,.22,1)',fill:'both'})
+      exits.push(exit.finished)
     }
-    panel.replaceChildren(fragment)
+    panel.replaceChildren(stripes)
+    panel.querySelector('svg').animate([{transform:'rotate(0turn)'},{transform:'rotate(.8turn)'}],{duration:2100,fill:'both'})
     panel.style.background='transparent'
-    panel.querySelector('svg').animate([{transform:'rotate(0turn)'},{transform:'rotate(.8turn)'}],{duration:2220,fill:'both'})
-    setTimeout(finish,2230)
+    Promise.all(exits).then(finish,finish)
+    clearTimeout(window.openingFallback)
   }
   Promise.race([document.fonts.load('660 88px Inter'),new Promise(resolve=>setTimeout(resolve,150))]).then(start,finish)
 }
