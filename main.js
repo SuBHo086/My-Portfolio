@@ -133,14 +133,19 @@ gallery.onpointermove=e=>{
   if(!drag)return
   const dx=e.clientX-drag.x
   position.value=drag.start-dx/(gallery.clientWidth*(innerWidth<=700 ? .82 : .52))
-  if(!reduced.matches)renderScene?.()
+  if(renderScene&&!reduced.matches)renderScene()
+  else if(!reduced.matches){
+    const shift=(position.value-drag.start)*gallery.clientWidth*(innerWidth<=700 ? .82 : .52)
+    strip.querySelectorAll('.flat').forEach(card=>card.style.translate=shift+'px 0')
+  }
 }
-gallery.onpointercancel=()=>{drag=null;select(active)}
+gallery.onpointercancel=()=>{strip.querySelectorAll('.flat').forEach(card=>card.style.removeProperty('translate'));drag=null;select(active)}
 gallery.onpointerup=e=>{
   if(!drag)return
   const dx=e.clientX-drag.x
   const x=(e.clientX-gallery.getBoundingClientRect().left)/gallery.clientWidth
   const margin=innerWidth<=700 ? .1 : .23
+  strip.querySelectorAll('.flat').forEach(card=>card.style.removeProperty('translate'))
   if(Math.abs(dx)>30){
     const n=Math.round(position.value)
     slideTo(wrap(n)===active?Math.round(drag.start)-Math.sign(dx):n)
@@ -279,7 +284,9 @@ function loadScript(src){
 // Both WebGL surfaces need origin-clean artwork when opened directly from disk.
 const artworkReady=location.protocol==='file:' ? near(gallery).then(()=>loadScript('assets/local-covers.js')) : Promise.resolve()
 async function startGallery(){
-  if(reduced.matches)return
+  // Keep touch layouts on the lightweight HTML card slider. Initializing the
+  // 3D renderer during the hero-to-work scroll can stall mobile browsers.
+  if(reduced.matches||matchMedia('(pointer:coarse), (max-width:700px)').matches)return
   await near(gallery)
   if(root.classList.contains("opening")) await new Promise(resolve=>new MutationObserver((_,obs)=>{if(!root.classList.contains("opening")){obs.disconnect();resolve()}}).observe(root,{attributes:true,attributeFilter:["class"]}))
   await artworkReady
