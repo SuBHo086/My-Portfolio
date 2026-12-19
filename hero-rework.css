@@ -59,7 +59,6 @@
 .hero-scroll.pause-motion .clock-portal .clock{opacity:1;transform:none}
 .hero-scroll.pause-motion .clock-meta,.hero-scroll.pause-motion .world-time-board{opacity:1}
 .hero-scroll.force-motion{height:calc(100svh + clamp(1680px,330svh,3480px))}
-html.opening .loader{display:none}
 @media(max-width:700px){
   .hero-header{width:92%;height:74px}
   .hero-header nav{gap:0}
