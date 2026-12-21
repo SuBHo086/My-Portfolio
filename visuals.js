@@ -1,4 +1,7 @@
 // Pause the clock canvas offscreen and redraw on resize, theme or motion changes.
+const phone=matchMedia('(max-width:700px)')
+let lastScroll=-1e3
+addEventListener('scroll',()=>{lastScroll=performance.now()},{passive:true})
 function animatePanel(canvas,paint,gl){
   const ctx=gl ? null : canvas.getContext('2d')
   const cursor={x:0,y:0}
@@ -21,6 +24,10 @@ function animatePanel(canvas,paint,gl){
   panel.addEventListener('pointerup',e=>{if(e.pointerType!=='mouse')release()})
   window.addEventListener('blur',release)
   function draw(ms){
+    // Phones: the dial paints 60 curves and 60 labels, which competes with the scroll zoom.
+    // Redraw at ~30fps, ~15fps while scrolling; the slow drift is not noticeable.
+    const gap=!phone.matches||reduced.matches?0:ms-lastScroll<200?66:33
+    if(previous&&ms-previous<gap-4){if(visible&&!reduced.matches)frame=requestAnimationFrame(draw);return}
     const ease=1-Math.exp(-Math.min(80,ms-previous)/180)
     cursor.dt=Math.min(.035,(ms-previous)/1000)
     previous=ms

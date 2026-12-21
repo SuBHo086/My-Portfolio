@@ -13,5 +13,5 @@ Open index.html directly in a modern browser, or serve the directory with a stat
 - assets/local-covers.js is generated from ten local images for browsers that restrict file URLs. Run `node refresh-covers.cjs` after replacing those images. Normal HTTP visits use the images directly.
 - GSAP, ScrollTrigger, Lenis, a reduced Three.js bundle, Inter Tight and Geist Mono are included locally. See vendor for license notices and https://gsap.com/standard-license for GSAP terms.
 
-For deployment copy index.html, favicon.svg, style.css, main.js, gallery.js, visuals.js, ribbon.js, interactions.js, pointer.svg, assets, fonts and vendor to a static host. Review project permissions and public contact details before publishing.
+For deployment upload everything except README.md, refresh-covers.cjs, assets/local-covers.js (file:// fallback only) and any `*-source.png` / `hero-hair-detail.png` originals. Every script and stylesheet referenced in index.html is required, including brief, features, signal, hero-rework and footer-particles. playground.js is not loaded by index.html. Review project permissions and public contact details before publishing.
 

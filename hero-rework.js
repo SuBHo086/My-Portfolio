@@ -372,6 +372,13 @@ function zoomTarget(){
   // Let the clock settle just before the sticky scene releases on phones.
   return Math.min(clockComplete,Math.max(0,progress)*(viewportWidth<=700 ? .78 : 1))
 }
+// Skip unchanged custom properties: each write restyles the element's whole subtree.
+const varCache=new WeakMap()
+function setVar(el,name,value){
+  const v=typeof value==='number'?Math.round(value*1000)/1000:value
+  let c=varCache.get(el);if(!c)varCache.set(el,c={})
+  if(c[name]!==v){c[name]=v;el.style.setProperty(name,v)}
+}
 function renderZoom(now){
   zoomFrame=0
   const disabled=motionDisabled()
@@ -403,9 +410,9 @@ function renderZoom(now){
   const center=smooth((zoom-.075)/.29)
   const cx=focus.x+(viewportWidth/2-focus.x)*center
   const cy=focus.y+(viewportHeight/2-focus.y)*center
-  word.style.setProperty('--vector-in',smooth((zoom-.022)/.018))
-  visual.style.setProperty('--dive',smooth((zoom-.08)/.22))
-  visual.style.setProperty('--header-out',smooth((zoom-.015)/.115))
+  setVar(word,'--vector-in',smooth((zoom-.022)/.018))
+  setVar(visual,'--dive',smooth((zoom-.08)/.22))
+  setVar(visual,'--header-out',smooth((zoom-.015)/.115))
 
   // The clip extends under the strokes of the A. Its edges stay hidden behind the type.
   const unit=titleSize*scale
@@ -437,15 +444,15 @@ function renderZoom(now){
   portal.style.visibility=disabled||zoom>.04?'visible':'hidden'
   word.style.visibility=through&&!disabled?'hidden':'visible'
   hero.toggleAttribute('data-through',through&&!disabled)
-  portal.style.setProperty('--portal-cover',smooth((zoom-.04)/.06))
-  portal.style.setProperty('--portal-in',smooth((zoom-.215)/.085))
-  portal.style.setProperty('--details-in',smooth((zoom-.52)/.16))
+  setVar(portal,'--portal-cover',smooth((zoom-.04)/.06))
+  setVar(portal,'--portal-in',smooth((zoom-.215)/.085))
+  setVar(portal,'--details-in',smooth((zoom-.52)/.16))
   const portalSize=smooth((zoom-.21)/.46)
-  portal.style.setProperty('--portal-size',portalSize)
+  setVar(portal,'--portal-size',portalSize)
   const lift=Math.min(mobile ? 52 : 88,viewportHeight*(mobile ? .06 : .08))
-  portal.style.setProperty('--portal-lift',`${lift*portalSize}px`)
-  portal.style.setProperty('--origin-x',`${cx-viewportWidth/2}px`)
-  portal.style.setProperty('--origin-y',`${cy-viewportHeight/2}px`)
+  setVar(portal,'--portal-lift',`${Math.round(lift*portalSize*10)/10}px`)
+  setVar(portal,'--origin-x',`${Math.round((cx-viewportWidth/2)*10)/10}px`)
+  setVar(portal,'--origin-y',`${Math.round((cy-viewportHeight/2)*10)/10}px`)
   hero.toggleAttribute('data-inside',zoom>.20)
   portal.toggleAttribute('data-ready',zoom>.69)
   if(!settled)scheduleZoom()
