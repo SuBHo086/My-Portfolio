@@ -272,7 +272,8 @@ function syncSmoke(){
   const enabled=hero.dataset.motion==='on'||(!reduced.matches&&hero.dataset.motion!=='off')
   const visible=hero.hasAttribute('data-onscreen')&&!hero.hasAttribute('data-inside')&&
     !hero.hasAttribute('data-zooming')&&!document.hidden
-  if(!enabled||!visible||!entranceVideo.ended||hero.hasAttribute('data-video-fallback')){
+  // The enhanced still replaces the smoke loop once the entrance ends.
+  if(true||!enabled||!visible||!entranceVideo.ended||hero.hasAttribute('data-video-fallback')){
     smoke.pause()
     return
   }
