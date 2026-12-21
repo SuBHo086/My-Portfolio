@@ -137,10 +137,16 @@ function layout(){
   }
   const dStart=left+mc.measureText('SAYAN ').width
   initials=[[0,glyphGap('S','A')],[dStart,glyphGap('SAYAN D','H')-dStart]]
-  mc.globalCompositeOperation='source-atop'
-  mc.fillStyle='#ff682f'
-  for(const [x,width] of initials)mc.fillRect(x,0,width,h)
-  mc.globalCompositeOperation='source-over'
+  // Recolour the S and D glyphs themselves; a straight vertical cut left orange on the neighbouring letter.
+  mc.textAlign='left'
+  for(const [letter,x] of [['S',left],['D',dStart]]){
+    mc.globalCompositeOperation='destination-out'
+    mc.fillText(letter,x,y)
+    mc.globalCompositeOperation='source-over'
+    mc.fillStyle='#ff682f'
+    mc.fillText(letter,x,y)
+  }
+  mc.textAlign='center'
   // Only read back the strip containing the letters, especially on high-DPI screens.
   const firstRow=Math.max(0,Math.floor(y-size))
   const lastRow=Math.min(h,Math.ceil(y+3))
@@ -324,16 +330,14 @@ function setZoomLettering(size,baseline){
   vector.removeAttribute('data-outline')
   const origin=vectorName.getStartPositionOfChar(3)
   zoomA.setAttribute('transform',`translate(${origin.x} ${origin.y}) scale(${size/1000})`)
-  inkGradient.setAttribute('x1','0')
-  inkGradient.setAttribute('x2',width)
-  const [s,d]=initials
-  const stops=[[0,'#ff682f'],[s[0]+s[1],'#ff682f'],[s[0]+s[1],'#fff'],[d[0],'#fff'],[d[0],'#ff682f'],[d[0]+d[1],'#ff682f'],[d[0]+d[1],'#fff'],[width,'#fff']]
-  inkGradient.replaceChildren(...stops.map(([position,color])=>{
-    const stop=document.createElementNS('http://www.w3.org/2000/svg','stop')
-    stop.setAttribute('offset',clamp01(position/width))
-    stop.setAttribute('stop-color',color)
-    return stop
-  }))
+  if(!vectorName.querySelector('tspan')){
+    const parts=[['S','#ff682f'],['AYAN ','#fff'],['D','#ff682f'],['HAR','#fff']]
+    vectorName.replaceChildren(...parts.map(([text,fill])=>{
+      const span=document.createElementNS('http://www.w3.org/2000/svg','tspan')
+      span.setAttribute('fill',fill);span.textContent=text
+      return span
+    }))
+  }
 }
 function readCounter(alphaAt,left,size,baseline){
   const start=left+mc.measureText('SAY').width
