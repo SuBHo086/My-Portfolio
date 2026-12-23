@@ -57,17 +57,16 @@
   // A swept surface. Rotate each cross-section about the tangent of the
   // centre line, then project the near and far edges with perspective.
   const vertex = `#version 300 es
-    uniform float aspect, breadth, turn, drift, feed, repeats;
+    uniform float aspect, breadth, turn, drift, feed, repeats, rate, coil;
     out vec3 point, normal;
     out vec2 uv;
     vec3 position(float t, float side){
-      float rate = mix(9.,6.1,smoothstep(.15,.45,aspect));
       float wave = rate*t + drift - .62;
       float amplitude = min(.16*aspect,.113);
       vec3 center = vec3(amplitude*sin(wave),t-.5,.065*cos(wave));
       vec3 tangent = normalize(vec3(amplitude*rate*cos(wave),1.,-.065*rate*sin(wave)));
       vec3 across = normalize(vec3(tangent.y,-tangent.x,0.));
-      float angle = (t-.5)*rate*.70 + turn + .32*sin(wave+.5);
+      float angle = (t-.5)*coil + turn + .32*sin(wave+.5);
       return center + side*breadth*(cos(angle)*across + sin(angle)*cross(across,tangent));
     }
     void main(){
@@ -131,7 +130,7 @@
     }
     gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer())
     gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,new Uint16Array(indices),gl.STATIC_DRAW)
-    const uniforms = ['aspect','breadth','turn','drift','feed','repeats'].map(key=>gl.getUniformLocation(program,key))
+    const uniforms = ['aspect','breadth','turn','drift','feed','repeats','rate','coil'].map(key=>gl.getUniformLocation(program,key))
     return (...values)=>{
       gl.viewport(0,0,canvas.width,canvas.height)
       gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT)
@@ -144,16 +143,15 @@
   function canvasSurface(art){
     const ctx = canvas.getContext('2d')
     const panel = art.height/panels.length
-    return (aspect,breadth,turn,drift,feed,repeats)=>{
+    return (aspect,breadth,turn,drift,feed,repeats,rate,coil)=>{
       const {width:w,height:h} = canvas
       const step = Math.max(1,Math.round(h/canvas.clientHeight))
-      const rate = aspect<.35 ? 9 : 6.1
       ctx.clearRect(0,0,w,h)
       ctx.fillStyle = '#15120e'
       for(let y=0;y<h;y+=step){
         const t = y/h
         const wave = rate*t+drift-.62
-        const face = Math.abs(Math.cos((t-.5)*rate*.7+turn+.32*Math.sin(wave+.5)))
+        const face = Math.abs(Math.cos((t-.5)*coil+turn+.32*Math.sin(wave+.5)))
         const width = Math.max(1,h*breadth*face)
         const x = w*(.5+.16*Math.sin(wave))-width/2
         const index = t*repeats+feed
@@ -205,20 +203,26 @@
       const aspect = canvas.width/canvas.height
       const breadth = Math.min(aspect*.61,.35)
       const repeats = Math.min(9,1/(.75*breadth))
-      const twist = 1.48 + move*(direct ? 5 : 2.75) + Math.sin(time*.35)*.43
-      const drift = move*1.8 + Math.sin(time*.26)*.65
-      const travel = move*(direct ? repeats*.9 : 2.6)
-      draw(aspect,breadth,twist,drift,travel+time*.14-.3,repeats)
+      // The canvas rides with the page, pins, then rides again. Add its own offset back so
+      // the strip travels at page speed throughout, while the slower folds twist it as it goes.
+      const offset = still ? 0 : canvas.getBoundingClientRect().top/canvas.clientHeight
+      const bend = Math.max(0,Math.min(1,(aspect-.15)/.3))
+      const rate = 9-2.9*bend*bend*(3-2*bend)
+      const coil = rate*(1.05-.35*bend) // Radians of twist per screen; narrow strips need more to read as a twist.
+      const twist = 1.48 + (move*.45+offset)*coil + time*.35
+      const drift = (move*.25+offset)*rate + Math.sin(time*.26)*.65
+      const travel = (move+offset)*repeats
+      draw(aspect,breadth,twist,drift,travel+time*.14-.3,repeats,rate,coil)
       if(!still) request()
     }
     new ResizeObserver(measure).observe(canvas)
-    new IntersectionObserver(([entry])=>{
-      visible = entry.isIntersecting
+    new IntersectionObserver(entries=>{
+      visible = entries.at(-1).isIntersecting
       scroll()
       distance = target
       request()
     }).observe(canvas)
-    window.addEventListener('scroll',scroll,{passive:true})
+    window.addEventListener('scroll',()=>{scroll();request()},{passive:true})
     reduced.addEventListener('change',request)
     document.addEventListener('visibilitychange',request)
     canvas.addEventListener('webglcontextlost',e=>e.preventDefault())

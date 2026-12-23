@@ -27,12 +27,14 @@ const words=[
   "DON’T YOU\nDARE\nGO\nHOLLOW", "A LIE\nWILL\nREMAIN\nA LIE", "SEEK\nSTRENGTH\nTHE REST\nWILL FOLLOW",
   "I’LL\nBE\nALWAYS\nSINGLE", "YOU MADE IT\nTO THE\nLAST\nPOINT"
 ];
-let width=0,height=0,last=0,wordIndex=-1,cycle=-1,letterPoints=[],routes=[],deck=[],visible=false;
+let width=0,height=0,last=0,wordIndex=-1,cycle=-1,letterPoints=[],upcoming=null,routes=[],deck=[],visible=false;
 const ease=value=>{const t=Math.max(0,Math.min(1,value));return t*t*(3-2*t)};
 function shapeWord(word){
-  lettering.width=Math.ceil(width);
-  lettering.height=Math.ceil(height);
-  letterContext.clearRect(0,0,width,height);
+  // One pixel per dot: reading a full-size canvas back drops a frame on phones.
+  const grid=3;
+  lettering.width=Math.ceil(width/grid);
+  lettering.height=Math.ceil(height/grid);
+  letterContext.setTransform(1/grid,0,0,1/grid,0,0);
   const lines=width>700?[word.replace(/\n/g,' ')]:word.split('\n');
   let fontSize=Math.min(width>700?108:66,width*.26,height/(lines.length*1.23));
   letterContext.font='750 '+fontSize+'px Inter,Arial,sans-serif';
@@ -46,12 +48,25 @@ function shapeWord(word){
   const firstLine=height/2-lineHeight*(lines.length-1)/2;
   lines.forEach((line,index)=>letterContext.fillText(line,width/2,firstLine+index*lineHeight));
   const pixels=letterContext.getImageData(0,0,lettering.width,lettering.height).data;
-  letterPoints=[];
-  for(let y=0;y<lettering.height;y+=3){
-    for(let x=0;x<lettering.width;x+=3){
-      if(pixels[(y*lettering.width+x)*4+3]>120)letterPoints.push([x,y]);
+  const points=[];
+  for(let y=0;y<lettering.height;y++){
+    for(let x=0;x<lettering.width;x++){
+      if(pixels[(y*lettering.width+x)*4+3]>120)points.push([x*grid,y*grid]);
     }
   }
+  return points;
+}
+function prepareWord(){
+  if(!deck.length){
+    deck=Array.from({length:words.length-1},(_,index)=>index);
+    for(let index=deck.length-1;index>0;index--){
+      const other=Math.floor(Math.random()*(index+1));
+      [deck[index],deck[other]]=[deck[other],deck[index]];
+    }
+    deck.unshift(words.length-1);
+  }
+  const index=deck.pop();
+  return {index,points:shapeWord(words[index])};
 }
 function sizeCanvas(){
   const bounds=canvas.getBoundingClientRect();
@@ -59,7 +74,8 @@ function sizeCanvas(){
   const ratio=Math.min(devicePixelRatio,1.5);
   canvas.width=Math.round(width*ratio);canvas.height=Math.round(height*ratio);
   context.setTransform(ratio,0,0,ratio,0,0);
-  if(wordIndex>=0)shapeWord(words[wordIndex]);
+  if(wordIndex>=0)letterPoints=shapeWord(words[wordIndex]);
+  if(upcoming)upcoming.points=shapeWord(words[upcoming.index]);
 }
 new ResizeObserver(sizeCanvas).observe(canvas);
 new IntersectionObserver(([entry])=>{
@@ -75,32 +91,33 @@ function draw(time){
   const desktop=width>700;
   const columns=165,rows=desktop?42:32;
   const currentCycle=Math.floor(time/9600);
-  if(currentCycle!==cycle){
+  // Rotating a phone past 700px changes the number of dots mid-cycle.
+  if(currentCycle!==cycle||routes.length!==columns*rows){
     cycle=currentCycle;
-    if(!deck.length){
-      deck=Array.from({length:words.length-1},(_,index)=>index);
-      for(let index=deck.length-1;index>0;index--){
-        const other=Math.floor(Math.random()*(index+1));
-        [deck[index],deck[other]]=[deck[other],deck[index]];
-      }
-      deck.unshift(words.length-1);
-    }
-    wordIndex=deck.pop();
-    shapeWord(words[wordIndex]);
-    routes=Array.from({length:columns*rows},(_,index)=>({
+    const word=upcoming||prepareWord();
+    upcoming=null;
+    wordIndex=word.index;
+    letterPoints=word.points;
+    // Dots keep their place in the loop for good; new places would make the whole loop jump.
+    if(routes.length!==columns*rows)routes=Array.from({length:columns*rows},(_,index)=>({
       target:index/(columns*rows),
-      arrive:Math.random()*700,
-      depart:Math.random()*750,
-      entryX:(Math.random()-.5)*230,
-      entryY:(Math.random()-.5)*230,
-      exitX:(Math.random()-.5)*270,
-      exitY:(Math.random()-.5)*270,
       cloudX:(Math.random()-.5)*2,
       cloudY:(Math.random()-.5)*2,
+      arrive:0,depart:0,entryX:0,entryY:0,exitX:0,exitY:0,
       dx:0,dy:0,vx:0,vy:0
     }));
+    for(const route of routes){
+      route.arrive=Math.random()*700;
+      route.depart=Math.random()*750;
+      route.entryX=(Math.random()-.5)*230;
+      route.entryY=(Math.random()-.5)*230;
+      route.exitX=(Math.random()-.5)*270;
+      route.exitY=(Math.random()-.5)*270;
+    }
   }
   const moment=time%9600;
+  // Shape the next word while this one stands still, where a slow frame cannot be seen.
+  if(!upcoming&&moment>5700&&moment<6400&&!motion.matches)upcoming=prepareWord();
   const dark=document.documentElement.dataset.theme==='dark';
   const colors=Array.from({length:24},(_,i)=>'hsl('+((time*.055+i*15)%360)+' 95% '+(dark?72:46)+'%)');
   const paths=colors.map(()=>new Path2D());
