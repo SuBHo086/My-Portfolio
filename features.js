@@ -100,7 +100,7 @@
   const items=[
     ['JS','#ffdf49'],['TS','#2569bd','#fff'],['React','#112333','#60dfff'],
     ['CSS','#6639bc','#fff'],['HTML','#fa5428'],['Node','#b8e994'],
-    ['GSAP','#b5ff45'],['Dart','#086bad','#fff'],['SQL','#ffc291'],['Three.js','#242421','#fff']
+    ['SQL','#ffc291'],['Three.js','#242421','#fff']
   ].map(([name,bg,fg])=>{
     const el=document.createElement('span')
     el.style.background=bg
