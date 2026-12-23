@@ -1,6 +1,6 @@
 # Sayan Dhar | Portfolio
 
-![The portfolio's opening scene, with the name Sayan Dhar over a portrait](assets/og-image.jpg)
+![The portfolio's opening scene, with the name Sayan Dhar over a portrait](assets/portfolio-preview.jpg)
 
 The personal portfolio of Sayan Dhar, a full-stack developer and UI/UX designer based in Kolkata, India. It is built with HTML, CSS and JavaScript.
 
