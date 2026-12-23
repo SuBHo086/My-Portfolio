@@ -16,8 +16,14 @@
 <link rel="preload" as="image" href="assets/hero-final-frame.webp" type="image/webp" fetchpriority="low">
 <script>
 try { document.documentElement.dataset.theme = localStorage.getItem('sayan-theme') || (matchMedia('(prefers-color-scheme:dark)').matches?'dark':'light') } catch {}
-if (!location.hash && !matchMedia('(prefers-reduced-motion:reduce)').matches) {
+if ((!location.hash || location.hash === '#top') && !matchMedia('(prefers-reduced-motion:reduce)').matches) {
  document.documentElement.classList.add('opening')
+ // A refresh replays the intro, but browsers also restore the old scroll position, which freezes the hero video.
+ // Hold the page at the top until the intro ends. Any tap, wheel or key press ends it early.
+ if (performance.getEntriesByType('navigation')[0]?.type === 'reload') addEventListener('scroll',function hold(){
+  if (!document.documentElement.classList.contains('opening')) removeEventListener('scroll',hold)
+  else if (scrollY) scrollTo({top:0,behavior:'instant'})
+ })
  window.openingFallback=setTimeout(()=>document.documentElement.classList.remove('opening'),4000)
 }
 </script>

@@ -225,10 +225,7 @@ function playOpening(){
       row.style.height=pitch+1+'px'
       const word=document.createElement('span')
       word.innerHTML='Sayan Dhar'
-      if(!i){
-        word.className='solid'
-        word.innerHTML+='<svg><use href="#star"/></svg>'
-      }
+      if(!i)word.className='solid'
       row.append(word)
       stripes.append(row)
       const sign=i%2?1:-1
@@ -246,7 +243,6 @@ function playOpening(){
       exits.push(exit.finished)
     }
     panel.replaceChildren(stripes)
-    panel.querySelector('svg').animate([{transform:'rotate(0turn)'},{transform:'rotate(.8turn)'}],{duration:2100,fill:'both'})
     panel.style.background='transparent'
     Promise.all(exits).then(finish,finish)
     clearTimeout(window.openingFallback)

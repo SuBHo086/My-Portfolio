@@ -18,6 +18,7 @@ const active=new Set(),pointer={x:-2000,y:-2000}
 const cell=3
 let initials=[]
 const title='SAYAN DHAR'
+const heroFooter=$('.hero-footer')
 const revealDuration=1450
 let titleSize=0, baseline=0, revealStart=null, titleReady=false
 function revealTitle(){
@@ -121,7 +122,8 @@ function layout(){
   mc.font='900 100px Inter, Arial'
   const size=Math.min(h*.72,w*.92/mc.measureText(title).width*100)
   mc.font='900 '+size+'px Inter, Arial';mc.textAlign='center';mc.fillStyle='white'
-  const y=h*.61+size*.35+43
+  // On short screens, lift the name clear of the text and buttons below it.
+  const y=Math.min(h*.61+size*.35+43,heroFooter.offsetTop-Math.max(20,size*.16))
   mc.fillText(title,w/2,y)
   const left=(w-mc.measureText(title).width)/2
   baseline=y
@@ -180,7 +182,10 @@ surface.onpointermove=surface.onpointerdown=point
 surface.onpointerleave=surface.onpointercancel=leave
 surface.onpointerup=e=>{if(e.pointerType!=='mouse')leave()}
 // The first ResizeObserver notification builds the title once the font is ready.
-const observeTitle=()=>new ResizeObserver(layout).observe(surface)
+const observeTitle=()=>{
+  const observer=new ResizeObserver(layout)
+  observer.observe(surface);observer.observe(heroFooter)
+}
 document.fonts.load('900 100px Inter').then(observeTitle,observeTitle)
 new IntersectionObserver(([entry])=>{visible=entry.isIntersecting;if(!visible)leave();wake()}).observe(surface)
 new MutationObserver(wake).observe($('.hero'),{attributes:true,attributeFilter:['data-motion']})
@@ -206,12 +211,23 @@ if(entranceVideo){
   const startTime=matchMedia('(max-width:700px)').matches ? 1.5 : 0
   if(startTime)entranceVideo.poster='assets/hero-entrance-mobile-poster.webp'
 
+  let failed=false,stallTimer=0
   const useStaticHero=()=>{
+    clearTimeout(stallTimer)
     titleReady=true
     wake()
     entranceVideo.pause()
     hero.setAttribute('data-video-fallback','')
     hero.setAttribute('data-entrance-complete','')
+  }
+  const failEntrance=()=>{failed=true;useStaticHero()}
+  // The name waits for this video, so a slow or missing file must not hold it back.
+  const watchStall=()=>{
+    clearTimeout(stallTimer)
+    const from=entranceVideo.currentTime
+    stallTimer=setTimeout(()=>{
+      if(!entranceVideo.paused&&entranceVideo.currentTime===from)failEntrance()
+    },5000)
   }
   const syncEntranceVideo=()=>{
     // Let the orange intro finish before starting the hero's entrance clip.
@@ -221,8 +237,13 @@ if(entranceVideo){
     }
     const reduceMotion=entranceReduced.matches&&hero.dataset.motion!=='on'
     if(reduceMotion){useStaticHero();return}
-    if(entranceVideo.error){useStaticHero();return}
-    if(startTime&&!entranceVideo.readyState)return
+    if(failed||entranceVideo.error){useStaticHero();return}
+    if(startTime&&!entranceVideo.readyState){
+      // Mobile seeks before playing; metadata may never arrive.
+      clearTimeout(stallTimer)
+      stallTimer=setTimeout(()=>{if(!entranceVideo.readyState)failEntrance()},5000)
+      return
+    }
     if(hero.hasAttribute('data-video-fallback')){
       hero.removeAttribute('data-video-fallback')
       if(hero.hasAttribute('data-entrance-complete')){
@@ -238,18 +259,22 @@ if(entranceVideo){
       hero.hasAttribute('data-zooming')||hero.hasAttribute('data-through')||!hero.hasAttribute('data-onscreen')){
       entranceVideo.pause();return
     }
+    watchStall()
     const attempt=entranceVideo.play()
     if(attempt&&typeof attempt.catch==='function')attempt.catch(error=>{
-      if(error.name!=='AbortError')useStaticHero()
+      if(error.name!=='AbortError')failEntrance()
     })
   }
   entranceVideo.addEventListener('ended',()=>hero.setAttribute('data-entrance-complete',''))
   entranceVideo.addEventListener('ended',revealTitle)
-  entranceVideo.addEventListener('error',useStaticHero)
+  entranceVideo.addEventListener('error',failEntrance)
+  // A missing file reports its error on the source element, not the video.
+  entranceVideo.querySelector('source').addEventListener('error',failEntrance)
+  entranceVideo.addEventListener('waiting',watchStall)
   entranceVideo.addEventListener('playing',()=>hero.removeAttribute('data-video-fallback'))
   entranceReduced.addEventListener('change',syncEntranceVideo)
   document.addEventListener('visibilitychange',syncEntranceVideo)
-  motion.addEventListener('click',syncEntranceVideo)
+  motion.addEventListener('click',()=>{failed=false;syncEntranceVideo()})
   new MutationObserver(syncEntranceVideo).observe(hero,{
     attributes:true,attributeFilter:['data-zooming','data-through','data-onscreen']
   })
